@@ -13,23 +13,30 @@ A Khmer lunar calendar you can make your own. Use it every day, then design a pr
 - Each month shows its lunar months, the Buddhist Era year (ព.ស.), the animal year and the ស័ក.
 - Cambodian public holidays and Buddhist days, including the ones that follow the lunar calendar: Visak Bochea, Royal Plowing, Pchum Ben and the Water Festival.
 - Your own events, with a time, colour, note and repeat (weekly, monthly, yearly, or **yearly on the same lunar date**).
-- Khmer or Latin numerals, and the week can start on Sunday or Monday.
+- Khmer or Latin numerals, the week can start on Sunday or Monday, and day cells come in small, medium or large.
 
 ### Make it yours (ប្ដូររូបរាង)
 - Background scenes (Angkor, lotus pond, night, rice fields, pastel), gradients, your own colours or your own photo. Each month can have its own background.
 - Panel transparency, corner roundness, accent colour, light or dark panels, and 15 Khmer fonts.
-- A clean pastel "cute" theme, plus **your own saved themes**.
+- Ready-made looks (Angkor, cute pastel, modern, night, lotus, rice fields), plus **your own saved themes**.
 
 ### Print designer (រចនាសម្រាប់បោះពុម្ព)
-- A 3:2 desk calendar: a cover, then a photo page and a calendar page for each month (25 pages).
+- **Free layout, like Canva:** every part of a page (photo, month title, year, calendar grid, notes, cover banner, month label) can be dragged, resized or hidden. Each month can have its own layout and its own style, or you can design one month and copy it to every month.
+- **Your own page list:** add blank, photo or calendar pages anywhere, copy pages, move added pages, and hide any built-in page.
+- **Page sizes:** desk 21 × 14 cm, long desk 25 × 12, A5, A4 and Letter (landscape or portrait), A3 portrait wall calendar, square 20 × 20 and 30 × 30, or any custom size in cm.
+- **Layouts:** photo on the right, on the left, on top (wall calendar), or calendar only. "Auto" picks the right one for the page shape.
+- **Page structure:** a photo page plus a calendar page for each month (two-sided desk calendar), or one page per month. An optional cover and an optional 12-month year page.
+- **10 ready-made themes:** blue and gold, red and gold, cute, pastel sky, modern, botanical, lotus, Khmer heritage, night and black and white.
+- **Calendar style:** day cells (plain, rounded boxes, lines or grid), weekday header (soft, solid, line or none), long or short Khmer or English weekday names, centred or top-left day numbers, number size, red Sundays or weekends, English month names, and faded days from the previous and next months.
+- **Cover and month label styles:** gold ribbon, rounded, clean or bar. Corner decorations: leaves, lotus, soft circles, a gold frame, or none.
 - Add photos, then drag to position them and zoom.
 - Tap any day to add a heart, circle, star or square, change its colour, or add a note that appears under the calendar.
 - Add your own text, images and shapes to any page, with undo and redo.
 - Design themes (colours, fonts, corner decorations), your own calendar-page background picture, and a transparent frame over the photo pages. You can save these as your own themes too.
 
 ### Export
-- **PNG** of the current page, or a **PDF** of all pages (21 × 14 cm).
-- **Editable PowerPoint (.pptx) for Canva:** upload it to Canva and it opens as one design. Every day number, lunar day, weekday and note is its own text box.
+- **PNG** of the current page, or a **PDF** of all pages, at the page size you chose.
+- **Editable PowerPoint (.pptx) for Canva:** upload it to Canva and it opens as one design at the real page size. Every day number, lunar day, weekday and note is its own text box.
 - **ZIP of layers for Canva:** full pages, transparent calendar-grid, title and notes PNGs, plus the Khmer text.
 
 ## How the lunar dates are calculated

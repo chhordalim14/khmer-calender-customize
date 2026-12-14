@@ -163,7 +163,15 @@ claude-share{--claude-height:44px;--claude-radius:999px}
 .pg canvas{width:100%;height:auto;aspect-ratio:3/2;border-radius:6px;border:3px solid transparent;box-shadow:0 2px 10px rgb(0 0 0/.18);background:#fff}
 .pg[aria-current=true] canvas{border-color:var(--acc)}
 .pg span{font-size:14px;color:var(--mute)}
+#stage{margin:0 auto}
+.pset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pset .btn{justify-content:flex-start;padding:0 10px;overflow:hidden}
+.dot.pap{box-shadow:inset 0 0 0 1px rgb(0 0 0/.25)}
+.props .seg{flex-wrap:wrap}.props .seg button{font-size:14px;padding:0 8px;flex:1 1 auto}
+.pset .btn[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc);font-weight:700}
 #d-shapes button{font-size:20px;min-width:44px}
+html.tbold h1{font-weight:700}
+html.cell-s .day{min-height:clamp(48px,6.4vw,78px)}html.cell-s .day .g{font-size:clamp(16px,1.8vw,20px)}
+html.cell-l .day{min-height:clamp(84px,12.8vw,158px)}html.cell-l .day .g{font-size:clamp(20px,2.8vw,32px)}html.cell-l .day .l{font-size:1.05em}
 </style>
 </head>
 <body>
@@ -234,7 +242,7 @@ claude-share{--claude-height:44px;--claude-radius:999px}
       <div class="card stagew">
         <div class="row"><button class="btn ic" id="pprev" aria-label="ទំព័រមុន">‹</button><span id="pnum" class="grow"></span><button class="btn ic" id="pnext" aria-label="ទំព័របន្ទាប់">›</button></div>
         <canvas id="stage" aria-label="ទំព័រដែលកំពុងរចនា"></canvas>
-        <p class="note">ចុចលើរូបភាព ដើម្បីដាក់ ឬប្ដូររូប · ចុចលើថ្ងៃ ដើម្បីដាក់បេះដូង ពណ៌ ឬកំណត់ចំណាំ · អូសអត្ថបទ និងរូបភាព ដើម្បីផ្លាស់ទី</p>
+        <p class="note">ចុច ហើយអូសផ្នែកណាមួយ (រូបភាព ចំណងជើង ឆ្នាំ ក្រឡាប្រតិទិន កំណត់ចំណាំ) ដើម្បីផ្លាស់ទី · អូសការ៉េនៅជ្រុង ដើម្បីប្ដូរទំហំ · ចុចលើថ្ងៃ ដើម្បីដាក់បេះដូង ពណ៌ ឬកំណត់ចំណាំ · ចុចពីរដងលើរូប ដើម្បីរៀបរូបក្នុងស៊ុម</p>
       </div>
       <aside class="card props" id="props"></aside>
     </div>
@@ -291,6 +299,7 @@ claude-share{--claude-height:44px;--claude-radius:999px}
 
   <fieldset><legend>ការបង្ហាញ</legend>
     <div><p class="note">លេខ</p><div class="seg" id="c-digits" data-k="digits"><button data-v="km">លេខខ្មែរ ១២៣</button><button data-v="la">123</button></div></div>
+    <div><p class="note">ទំហំក្រឡាថ្ងៃ</p><div class="seg" id="c-cell" data-k="cell"><button data-v="s">តូច</button><button data-v="m">មធ្យម</button><button data-v="l">ធំ</button></div></div>
     <div><p class="note">សប្តាហ៍ចាប់ផ្ដើមពី</p><div class="seg" id="c-ws" data-k="ws"><button data-v="0">អាទិត្យ</button><button data-v="1">ចន្ទ</button></div></div>
     <label class="tog"><input type="checkbox" id="c-lunar" data-k="lunar"> បង្ហាញថ្ងៃចន្ទគតិ (កើត/រោច)</label>
     <label class="tog"><input type="checkbox" id="c-sila" data-k="sila"> បង្ហាញថ្ងៃសីល</label>
@@ -376,16 +385,18 @@ function yearInfo(n){const [y,m,d]=ymd(n);const ny=m>3||(m===3&&d>=14)?y:y-1,sy=
 
 /* ---------- state ---------- */
 let S=null;
-const DEF={title:'ប្រតិទិនខ្មែរ',sub:'',font:'Kantumruy Pro',tfont:'Moul',scale:1,accent:'#1d3fbf',tone:'auto',bg:{k:'p',v:'angkor'},mbg:{},dim:.1,blur:0,glass:.8,rad:18,digits:'km',ws:0,lunar:true,sila:true,hol:true,hide:[]};
+const DEF={title:'ប្រតិទិនខ្មែរ',sub:'',font:'Kantumruy Pro',tfont:'Moul',scale:1,accent:'#1d3fbf',tone:'auto',bg:{k:'p',v:'angkor'},mbg:{},dim:.1,blur:0,glass:.8,rad:18,digits:'km',ws:0,cell:'m',lunar:true,sila:true,hol:true,hide:[]};
 const LSK='khmer-cal-v1',LSIMG='khmer-cal-img';
 const clamp=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
 const TKEYS=['look','bg','accent','tone','glass','rad','font','tfont','dim','blur','scale'];
 const pickT=c=>Object.fromEntries(TKEYS.map(k=>[k,JSON.parse(JSON.stringify(c[k]))]));
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
 const okI=x=>typeof x==='string'&&/^[\w.-]{1,120}$/.test(x);
+const DOPT={orn:['leaf','flower','cute','frame','none'],cell:['plain','bubble','lines','grid'],band:['soft','solid','line','none'],cover:['ribbon','pill','clean','bar'],wd:['long','short','en'],ws:['sun','mon'],wkend:['sun','sunsat','none'],npos:['c','tl']};
 function fixDT(v){v=v||{};const o={};for(const k of ['primary','gold','red','paper'])o[k]=isCol(v[k])?v[k]:'#888888';
   o.font=FONTS.includes(v.font)?v.font:'Kantumruy Pro';o.tfont=FONTS.includes(v.tfont)?v.tfont:'Moul';o.digits=v.digits==='km'?'km':'la';o.lunar=v.lunar!==false;o.notes=v.notes!==false;
-  o.orn=['leaf','flower','cute','none'].includes(v.orn)?v.orn:'leaf';const im=x=>x&&(x.k==='a'||x.k==='l')&&okI(x.id)?{k:x.k,id:x.id,z:1,ox:0,oy:0}:null;
+  const cu=v.orn==='cute';for(const [k,a] of Object.entries(DOPT))o[k]=a.includes(v[k])?v[k]:cu&&k==='cell'?'bubble':cu&&k==='cover'?'pill':a[0];
+  o.nscale=clamp(v.nscale,.7,1.4,1);o.en=!!v.en;o.adj=!!v.adj;const im=x=>x&&(x.k==='a'||x.k==='l')&&okI(x.id)?{k:x.k,id:x.id,z:1,ox:0,oy:0}:null;
   o.bgImg=im(v.bgImg);o.bgOp=clamp(v.bgOp,.05,1,1);o.ovImg=im(v.ovImg);return o}
 const fixList=(a,f)=>(Array.isArray(a)?a:[]).filter(t=>t&&typeof t==='object'&&okI(t.id)&&t.v&&typeof t.v==='object').slice(0,30).map(t=>({id:t.id,name:String(t.name||'').slice(0,30)||'រចនាប័ទ្ម',v:f(t.v)}));
 function fixCfg(c){c=Object.assign({},DEF,c||{});
@@ -393,7 +404,7 @@ function fixCfg(c){c=Object.assign({},DEF,c||{});
   if(!FONTS.includes(c.font))c.font=DEF.font;if(!FONTS.includes(c.tfont))c.tfont=DEF.tfont;
   if(!isCol(c.accent))c.accent=DEF.accent;if(!['auto','light','dark'].includes(c.tone))c.tone='auto';
   c.scale=clamp(c.scale,.85,1.25,1);c.dim=clamp(c.dim,0,.75,.1);c.blur=clamp(c.blur,0,24,0);c.glass=clamp(c.glass,.3,1,.8);c.rad=clamp(c.rad,0,30,18);
-  c.look=c.look==='cute'?'cute':'default';c.digits=c.digits==='la'?'la':'km';c.ws=+c.ws===1?1:0;
+  c.look=c.look==='cute'?'cute':'default';c.cell=['s','m','l'].includes(c.cell)?c.cell:'m';c.digits=c.digits==='la'?'la':'km';c.ws=+c.ws===1?1:0;
   for(const k of ['lunar','sila','hol'])c[k]=c[k]!==false;
   c.hide=Array.isArray(c.hide)?c.hide.filter(x=>typeof x==='string'):[];
   c.mbg=c.mbg&&typeof c.mbg==='object'?{...c.mbg}:{};
@@ -506,7 +517,11 @@ SCENES.cute=['គួរឱ្យស្រឡាញ់',()=>wrapSvg(`<defs><linea
 <rect width="1600" height="1000" fill="url(#s)"/><circle cx="180" cy="160" r="420" fill="url(#a)"/><circle cx="1450" cy="120" r="360" fill="url(#b)"/><circle cx="1350" cy="900" r="460" fill="url(#c)" opacity=".8"/><circle cx="300" cy="950" r="380" fill="url(#d)" opacity=".8"/>
 <circle cx="1180" cy="260" r="120" fill="#fff" opacity=".45"/><circle cx="420" cy="720" r="70" fill="#fff" opacity=".4"/><circle cx="880" cy="140" r="34" fill="#ffb3c9" opacity=".5"/><circle cx="1500" cy="620" r="22" fill="#ffc98f" opacity=".55"/><circle cx="120" cy="560" r="16" fill="#b9b0ff" opacity=".5"/>`)];
 const LOOKS={default:{look:'default',bg:{k:'p',v:'angkor'},accent:'#1d3fbf',tone:'auto',glass:.8,rad:18,tfont:'Moul',font:'Kantumruy Pro',dim:.1,blur:0},
-  cute:{look:'cute',bg:{k:'p',v:'cute'},accent:'#ec4f93',tone:'light',glass:.86,rad:24,tfont:'Kantumruy Pro',font:'Kantumruy Pro',dim:0,blur:0}};
+  cute:{look:'cute',bg:{k:'p',v:'cute'},accent:'#ec4f93',tone:'light',glass:.86,rad:24,tfont:'Kantumruy Pro',font:'Kantumruy Pro',dim:0,blur:0},
+  modern:{look:'default',bg:{k:'g',v:['#eef1f5','#dfe5ee']},accent:'#2b3a55',tone:'light',glass:.94,rad:14,tfont:'Kantumruy Pro',font:'Kantumruy Pro',dim:0,blur:0},
+  night:{look:'default',bg:{k:'p',v:'night'},accent:'#7aa2ff',tone:'dark',glass:.72,rad:18,tfont:'Moul',font:'Kantumruy Pro',dim:.15,blur:0},
+  lotus:{look:'default',bg:{k:'p',v:'lotus'},accent:'#cf3a78',tone:'light',glass:.86,rad:22,tfont:'Moul',font:'Kantumruy Pro',dim:0,blur:0},
+  rice:{look:'default',bg:{k:'p',v:'rice'},accent:'#2f7d4e',tone:'light',glass:.84,rad:16,tfont:'Hanuman',font:'Kantumruy Pro',dim:.05,blur:0}};
 const PRESETS=[{k:'p',v:'cute'},{k:'p',v:'angkor'},{k:'p',v:'lotus'},{k:'p',v:'night'},{k:'p',v:'rice'},{k:'g',v:['#f7971e','#ffd86f']},{k:'g',v:['#032ea1','#5b7ff0']},{k:'g',v:['#f8b4c8','#d9366f']},{k:'g',v:['#0b6e5a','#7fd1ae']},{k:'g',v:['#ffd1e3','#ffe7c7']},{k:'g',v:['#e5dcff','#c9f2e3']},{k:'c',v:'#f4ece2'},{k:'c',v:'#15171d'}];
 const sceneC={};
 const sceneUrl=v=>sceneC[v]||(sceneC[v]=`url("data:image/svg+xml,${encodeURIComponent(SCENES[v][1]())}")`);
@@ -530,7 +545,7 @@ function applyLook(){const c=S.cfg,r=document.documentElement,st=r.style;
   st.setProperty('--acc',c.accent);st.setProperty('--glass',c.glass);st.setProperty('--rad',c.rad+'px');
   st.setProperty('--font',`'${c.font}'`);st.setProperty('--tfont',`'${c.tfont}'`);st.setProperty('--fs',(16*c.scale).toFixed(1)+'px');
   st.setProperty('--dim',c.dim);st.setProperty('--blur',c.blur+'px');
-  r.classList.toggle('t-light',c.tone==='light');r.classList.toggle('t-dark',c.tone==='dark');r.classList.toggle('blurred',c.blur>0);r.classList.toggle('cute',c.look==='cute');
+  r.classList.toggle('t-light',c.tone==='light');r.classList.toggle('t-dark',c.tone==='dark');r.classList.toggle('blurred',c.blur>0);r.classList.toggle('cute',c.look==='cute');r.classList.toggle('tbold',['Kantumruy Pro','Battambang','Hanuman','Noto Sans Khmer','Noto Serif Khmer','Suwannaphum'].includes(c.tfont));r.classList.toggle('cell-s',c.cell==='s');r.classList.toggle('cell-l',c.cell==='l');
   const css=bgCss(curBg());if($('#bg').dataset.css!==css){$('#bg').style.backgroundImage=css;$('#bg').dataset.css=css}
   $('#ttl').textContent=c.title||'ប្រតិទិនខ្មែរ';$('#sub').textContent=c.sub;$('#sub').hidden=!c.sub}
 
@@ -637,7 +652,7 @@ function bgThumbs(){const cur=curBg();
   for(const b of document.querySelectorAll('#gal .th'))b.setAttribute('aria-pressed',sameBg(b.dataset.a?{k:'a',id:b.dataset.a}:{k:'l'},cur))}
 function syncMonthUI(){const k=mkey(vy,vm);$('#c-mname').textContent=`${SM[vm]} ${kn(vy)}`;$('#c-mreset').hidden=!S.cfg.mbg[k];if(!$('#drawer').hidden)bgThumbs()}
 function renderLooks(){const c=S.cfg,cur=stable(pickT(c)),sw=v=>`<i class="tsw" style="background-image:${esc(bgCss(v.bg))};--c:${v.accent}"></i>`;
-  $('#looks').innerHTML=[['default','អង្គរ'],['cute','គួរឱ្យស្រឡាញ់ ♡']].map(([k,n])=>`<span class="lk"><button class="btn" data-look="${k}" aria-pressed="${stable(pickT(fixCfg({...c,...LOOKS[k]})))===cur}">${sw(LOOKS[k])}${n}</button></span>`).join('')+
+  $('#looks').innerHTML=[['default','អង្គរ'],['cute','គួរឱ្យស្រឡាញ់'],['modern','ទំនើប'],['night','រាត្រី'],['lotus','ផ្កាឈូក'],['rice','វាលស្រែ']].map(([k,n])=>`<span class="lk"><button class="btn" data-look="${k}" aria-pressed="${stable(pickT(fixCfg({...c,...LOOKS[k]})))===cur}">${sw(LOOKS[k])}${n}</button></span>`).join('')+
     c.themes.map(t=>`<span class="lk"><button class="btn" data-ut="${esc(t.id)}" aria-pressed="${stable(t.v)===cur}">${sw(t.v)}${esc(t.name)}</button><button class="lkx" data-utx="${esc(t.id)}" aria-label="លុប ${esc(t.name)}">×</button></span>`).join('')}
 $('#c-tsave').onclick=()=>{const name=$('#c-tname').value.trim()||`រចនាប័ទ្មទី${kn(S.cfg.themes.length+1)}`,v=pickT(S.cfg),ex=S.cfg.themes.find(t=>t.name===name);
   if(!ex&&S.cfg.themes.length>=30){toast('អាចរក្សាទុកបានច្រើនបំផុត ៣០ រចនាប័ទ្ម');return}
@@ -717,52 +732,96 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden
 setInterval(()=>{const t=now0();if(t!==TODAY){TODAY=t;render()}},60000);
 
 /* ================= PRINT DESIGNER (រចនាប្រតិទិនបោះពុម្ព) ================= */
-const PW=1500,PH=1000,LSIMGS='khmer-cal-imgs';
-const BOLDF=new Set(['Kantumruy Pro','Battambang','Hanuman','Noto Sans Khmer','Noto Serif Khmer','Suwannaphum']),tw=()=>BOLDF.has(DS.theme.tfont)?700:400;
+let PW=1500,PH=1000,Uu=1,PU=10/1500,CT=null;const LSIMGS='khmer-cal-imgs';
+/* CT = theme of the page being drawn (a page can have its own style) */
+const TH=()=>CT||DS.theme,thOf=p=>p&&p.own&&p.st?p.st:DS.theme;
+const BOLDF=new Set(['Kantumruy Pro','Battambang','Hanuman','Noto Sans Khmer','Noto Serif Khmer','Suwannaphum']),tw=()=>BOLDF.has(TH().tfont)?700:400;
+const WDS=['អា','ច','អ','ព','ព្រ','សុ','ស'],WDE=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+/* page sizes in cm: [key, label, width, height] */
+const SIZES=[['desk','ប្រតិទិនតុ 21 × 14',21,14],['desk2','តុវែង 25 × 12',25,12],['a5l','A5 ផ្ដេក',21,14.8],['a5p','A5 បញ្ឈរ',14.8,21],['a4l','A4 ផ្ដេក',29.7,21],['a4p','A4 បញ្ឈរ (ព្យួរ)',21,29.7],['a3p','A3 បញ្ឈរ (ព្យួរធំ)',29.7,42],['ltl','Letter ផ្ដេក',27.94,21.59],['ltp','Letter បញ្ឈរ',21.59,27.94],['sq20','ការ៉េ 20 × 20',20,20],['sq30','ការ៉េ 30 × 30',30,30],['custom','ទំហំផ្ទាល់ខ្លួន…',0,0]];
+const PKEYS=['primary','gold','red','paper','font','tfont','orn','cell','band','cover','wd','npos','en','adj'];
+const PDEF={font:'Kantumruy Pro',tfont:'Moul',orn:'leaf',cell:'plain',band:'soft',cover:'ribbon',wd:'long',npos:'c',en:false,adj:false};
 const DTHEMES=[
  {n:'ខៀវ និងមាស',primary:'#1e74d0',gold:'#c58b2a',red:'#e0242f',paper:'#ffffff'},
- {n:'ក្រហម និងមាស',primary:'#b3122e',gold:'#c58b2a',red:'#d81b60',paper:'#fffaf2'},
- {n:'បៃតង',primary:'#0f7a5c',gold:'#b8892b',red:'#d6202c',paper:'#fbfdf8'},
- {n:'ផ្កាឈូក',primary:'#cf3a78',gold:'#b97d2c',red:'#d6202c',paper:'#fff8fa'},
- {n:'ខ្មៅ',primary:'#222222',gold:'#a8782a',red:'#d6202c',paper:'#ffffff'},
- {n:'គួរឱ្យស្រឡាញ់ ♡',primary:'#ec4f93',gold:'#ffa94d',red:'#f0397a',paper:'#fff7fb',orn:'cute',tfont:'Kantumruy Pro'}];
+ {n:'ក្រហម និងមាស',primary:'#b3122e',gold:'#c58b2a',red:'#d81b60',paper:'#fffaf2',orn:'flower'},
+ {n:'គួរឱ្យស្រឡាញ់',primary:'#ec4f93',gold:'#ffa94d',red:'#f0397a',paper:'#fff7fb',orn:'cute',tfont:'Kantumruy Pro',cell:'bubble',cover:'pill'},
+ {n:'មេឃខៀវខ្ចី',primary:'#3b82c4',gold:'#f2a65a',red:'#e5484d',paper:'#f5f9ff',orn:'cute',tfont:'Kantumruy Pro',cell:'bubble',band:'solid',cover:'pill',wd:'short'},
+ {n:'ទំនើប',primary:'#1f2937',gold:'#e4572e',red:'#e4572e',paper:'#ffffff',orn:'none',tfont:'Kantumruy Pro',cell:'lines',band:'line',cover:'clean',wd:'short',npos:'tl',en:true,adj:true},
+ {n:'ធម្មជាតិ',primary:'#2f6f4f',gold:'#b8892b',red:'#d6452c',paper:'#f7f9f2',orn:'leaf',tfont:'Hanuman',cell:'grid',cover:'clean',en:true},
+ {n:'ផ្កាឈូក',primary:'#cf3a78',gold:'#b97d2c',red:'#d6202c',paper:'#fff8fa',orn:'flower',cell:'bubble',band:'solid',cover:'pill'},
+ {n:'បេតិកភណ្ឌ',primary:'#7a1f2b',gold:'#b8912f',red:'#c0392b',paper:'#fbf6ea',orn:'frame',cell:'grid',band:'solid',cover:'ribbon'},
+ {n:'រាត្រី',primary:'#9db8ff',gold:'#f3c96b',red:'#ff7a8a',paper:'#121a2e',orn:'frame',tfont:'Kantumruy Pro',cell:'grid',band:'line',cover:'clean',adj:true},
+ {n:'ស ខ្មៅ',primary:'#222222',gold:'#888888',red:'#d6202c',paper:'#ffffff',orn:'none',tfont:'Kantumruy Pro',cell:'grid',band:'solid',cover:'bar',wd:'short',npos:'tl'}];
 const SHAPES=['circle','ring','heart','star','square'];
 const SHAPEL={'':'គ្មាន',circle:'●',ring:'○',heart:'♥',star:'★',square:'■'};
-function newDesign(y){const pages=[{id:'cover',type:'cover',title:'ប្រតិទិន',sub:'',img:null,els:[]}];
-  for(let m=0;m<12;m++){pages.push({id:'p'+m,type:'photo',m,img:null,badge:'bl',label:'',els:[]});pages.push({id:'g'+m,type:'grid',m,img:null,frame:true,extra:'',els:[]})}
-  return {v:1,year:y,theme:{...DTHEMES[0],font:'Kantumruy Pro',tfont:'Moul',digits:'la',lunar:true,orn:'leaf',notes:true},pages,days:{}}}
+/* movable blocks of a page; each can be dragged, resized and (most) hidden */
+const BLKS=['photo','head','year','grid','notes','banner','badge'],HIDEABLE=['head','year','grid','notes','banner'];
+const BLKN={photo:'រូបភាព',head:'ចំណងជើងខែ',year:'លេខឆ្នាំ',grid:'ក្រឡាប្រតិទិន',notes:'កំណត់ចំណាំ',banner:'ផ្ទាំងចំណងជើង',badge:'ស្លាកឈ្មោះខែ'};
+function fixFmt(f){f=f&&typeof f==='object'?f:{};const o={size:SIZES.some(s=>s[0]===f.size)?f.size:'desk',cw:clamp(f.cw,8,60,21),ch:clamp(f.ch,8,60,14),
+  layout:['auto','side','left','top','full'].includes(f.layout)?f.layout:'auto',struct:f.struct==='single'?'single':'pair',cover:f.cover!==false,yearPg:!!f.yearPg};
+  o.ch=Math.min(o.cw*2.5,Math.max(o.cw*.4,o.ch));o.cw=Math.round(o.cw*10)/10;o.ch=Math.round(o.ch*10)/10;return o}
+const sizeOf=f=>{const s=SIZES.find(x=>x[0]===f.size);return s&&s[2]?[s[2],s[3]]:[f.cw,f.ch]};
+const layoutOf=p=>{const L=(p&&p.lay)||DS.fmt.layout;return L==='auto'?(PH>PW*1.05?'top':'side'):L};
+function mkPage(id,type,m){const b={id,type,img:null,els:[],box:{},hide:[],lay:'',own:false,st:null,off:false,pr:null};
+  if(type==='cover')return {...b,title:'ប្រតិទិន',sub:''};if(type==='year')return {...b,title:''};
+  if(type==='photo')return {...b,m,badge:'bl',label:''};if(type==='grid')return {...b,m,frame:true,label:'',extra:''};return b}
+function newDesign(y){const pages=[mkPage('cover','cover'),mkPage('yr','year')];
+  for(let m=0;m<12;m++)pages.push(mkPage('p'+m,'photo',m),mkPage('g'+m,'grid',m));
+  return {v:3,year:y,fmt:fixFmt({}),theme:fixDT({...PDEF,...DTHEMES[0]}),pages,days:{}}}
 const str=(v,d,max)=>typeof v==='string'?v.slice(0,max):d;
 const fixImg=i=>i&&typeof i==='object'&&(i.k==='a'||i.k==='l')&&okId(i.id)?{k:i.k,id:i.id,z:clamp(i.z,1,4,1),ox:clamp(i.ox,-1,1,0),oy:clamp(i.oy,-1,1,0)}:null;
 function fixEl(e){if(!e||typeof e!=='object'||typeof e.id!=='string')return null;
-  const b={id:e.id.slice(0,30),x:clamp(e.x,-PW,PW*2,100),y:clamp(e.y,-PH,PH*2,100)};
+  const b={id:e.id.slice(0,30),x:clamp(e.x,-3000,6000,100),y:clamp(e.y,-4000,8000,100)};
   if(e.t==='text')return {...b,t:'text',text:str(e.text,'',500),size:clamp(e.size,10,300,56),color:isCol(e.color)?e.color:'#222222',font:FONTS.includes(e.font)?e.font:'Kantumruy Pro',bold:!!e.bold,align:['left','center','right'].includes(e.align)?e.align:'left',shadow:!!e.shadow};
-  if(e.t==='img'){if(!(e.k==='a'||e.k==='l')||!okId(e.ref))return null;return {...b,t:'img',k:e.k,ref:e.ref,w:clamp(e.w,20,PW*2,400),h:clamp(e.h,20,PH*2,300),r:clamp(e.r,0,400,0),bw:clamp(e.bw,0,40,0),bc:isCol(e.bc)?e.bc:'#ffffff',op:clamp(e.op,.05,1,1)}}
-  if(e.t==='shape')return {...b,t:'shape',shape:SHAPES.includes(e.shape)?e.shape:'heart',w:clamp(e.w,10,PW*2,160),h:clamp(e.h,10,PH*2,160),fill:isCol(e.fill)?e.fill:'#e0242f',op:clamp(e.op,.05,1,1)};
+  if(e.t==='img'){if(!(e.k==='a'||e.k==='l')||!okId(e.ref))return null;return {...b,t:'img',k:e.k,ref:e.ref,w:clamp(e.w,20,6000,400),h:clamp(e.h,20,8000,300),r:clamp(e.r,0,400,0),bw:clamp(e.bw,0,40,0),bc:isCol(e.bc)?e.bc:'#ffffff',op:clamp(e.op,.05,1,1)}}
+  if(e.t==='shape')return {...b,t:'shape',shape:SHAPES.includes(e.shape)?e.shape:'heart',w:clamp(e.w,10,6000,160),h:clamp(e.h,10,8000,160),fill:isCol(e.fill)?e.fill:'#e0242f',op:clamp(e.op,.05,1,1)};
   return null}
+function fixBox(b){const o={};if(b&&typeof b==='object')for(const k of BLKS){const v=b[k];
+  if(Array.isArray(v)&&v.length===4&&v.every(n=>Number.isFinite(+n)))o[k]=[clamp(v[0],-4000,8000,0),clamp(v[1],-4000,8000,0),clamp(v[2],20,8000,100),clamp(v[3],20,8000,100)].map(Math.round)}return o}
+function fixPage(p,o){const st=o.own&&o.st&&typeof o.st==='object';
+  const r={...p,img:fixImg(o.img),els:(Array.isArray(o.els)?o.els:[]).map(fixEl).filter(Boolean).slice(0,60),box:fixBox(o.box),hide:(Array.isArray(o.hide)?o.hide:[]).filter(k=>HIDEABLE.includes(k)),
+    lay:['side','left','top','full'].includes(o.lay)?o.lay:'',own:!!st,st:st?fixDT(o.st):null,off:!!o.off,pr:o.pr==null||o.pr===''?null:clamp(o.pr,0,500,0)};
+  if('title' in p)r.title=str(o.title,p.title,40);if('sub' in p)r.sub=str(o.sub,'',40);if('label' in p)r.label=str(o.label,'',30);
+  if('badge' in p)r.badge=['bl','br','tl','tr','none'].includes(o.badge)?o.badge:p.badge;if('frame' in p)r.frame=o.frame!==false;if('extra' in p)r.extra=str(o.extra,'',400);return r}
 function fixDesign(d,y){const base=newDesign(y);if(!d||typeof d!=='object')return base;
-  const t=Object.assign({},base.theme,d.theme||{});for(const k of ['primary','gold','red','paper'])if(!isCol(t[k]))t[k]=base.theme[k];
-  if(!FONTS.includes(t.font))t.font=base.theme.font;if(!FONTS.includes(t.tfont))t.tfont=base.theme.tfont;
-  t.digits=t.digits==='km'?'km':'la';t.lunar=t.lunar!==false;t.notes=t.notes!==false;if(!['leaf','flower','cute','none'].includes(t.orn))t.orn='leaf';delete t.n;t.bgImg=fixImg(t.bgImg);t.bgOp=clamp(t.bgOp,.05,1,1);t.ovImg=fixImg(t.ovImg);
-  const src=new Map((Array.isArray(d.pages)?d.pages:[]).filter(p=>p&&typeof p==='object').map(p=>[p.id,p]));
-  const pages=base.pages.map(p=>{const o=src.get(p.id);if(!o)return p;
-    return {...p,title:str(o.title,p.title,40),sub:str(o.sub,'',40),label:str(o.label,'',30),badge:['bl','br','tl','tr','none'].includes(o.badge)?o.badge:p.badge,frame:o.frame!==false,extra:str(o.extra,'',400),img:fixImg(o.img),els:(Array.isArray(o.els)?o.els:[]).map(fixEl).filter(Boolean).slice(0,40)}});
+  const dt=d.theme&&typeof d.theme==='object'?d.theme:{},t=fixDT(dt);for(const k of ['primary','gold','red','paper'])if(!isCol(dt[k]))t[k]=base.theme[k];
+  const arr=(Array.isArray(d.pages)?d.pages:[]).filter(p=>p&&typeof p==='object'),src=new Map(arr.map(p=>[p.id,p]));
+  const pages=base.pages.map(p=>{const o=src.get(p.id);return o?fixPage(p,o):p});
+  for(const o of arr.filter(o=>o.c&&typeof o.id==='string'&&/^c\w{1,30}$/.test(o.id)&&['free','photo','grid'].includes(o.type)).slice(0,60))
+    pages.push({...fixPage(mkPage(o.id,o.type,clamp(o.m,0,11,0)|0),o),c:true,after:typeof o.after==='string'?o.after.slice(0,40):'^'});
   const days={};if(d.days&&typeof d.days==='object')for(const [k,v] of Object.entries(d.days)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||typeof v!=='object')continue;
     const o={shape:SHAPES.includes(v.shape)?v.shape:'',fill:isCol(v.fill)?v.fill:'',color:isCol(v.color)?v.color:'',note:str(v.note,'',80)};if(o.shape||o.fill||o.color||o.note)days[k]=o}
-  return {v:1,year:y,theme:t,pages,days}}
+  return {v:3,year:y,fmt:fixFmt(d.fmt),theme:t,pages,days}}
 /* image element keeps its image as {k, ref}; helper to read it as an image reference */
 const elRef=e=>({k:e.k,id:e.ref,z:1,ox:0,oy:0});
 
-let DS=null,dYear=0,pi=0,dsel={t:'page'},downloads=null,dUnsub=null,dT=0,dBusy=0,pendDesign=false;
+let DS=null,dYear=0,pi=0,dsel={t:'page'},downloads=null,dUnsub=null,dT=0,dBusy=0,pendDesign=false,VP=[],HIDP=[];
 const DU=[],DR=[];
 const DKEY=y=>'khmer-cal-design-'+y;
-const cur=()=>DS.pages[pi];
-const dk=n=>DS.theme.digits==='km'?String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]):String(n);
+const cur=()=>VP[pi];
+const dk=n=>TH().digits==='km'?String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]):String(n);
 const kmd=n=>String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]);
 const dLday=L=>L.d<15?dk(L.d+1)+'កើត':dk(L.d-14)+'រោច';
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const tint=(h,a)=>{const [r,g,b]=hexRgb(h);return `rgba(${r},${g},${b},${a})`};
 const lum=h=>{const [r,g,b]=hexRgb(h);return (r*.299+g*.587+b*.114)/255};
-const pageName=(p)=>p.type==='cover'?'គម្រប':(p.type==='photo'?'មុខ ':'ក្រោយ ')+SM[p.m];
+const mix=(a,b,t)=>{const A=hexRgb(a),B=hexRgb(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const pageName=p=>p.type==='cover'?'គម្រប':p.type==='year'?'ប្រតិទិនពេញឆ្នាំ':p.type==='free'?'ទំព័រទទេ':p.c?(p.type==='photo'?'រូបថត ':'ប្រតិទិន ')+SM[p.m]:p.type==='photo'?'មុខ '+SM[p.m]:(DS.fmt.struct==='pair'?'ក្រោយ ':'')+SM[p.m];
+const mctx=document.createElement('canvas').getContext('2d');
+const measure=(font,t)=>{mctx.font=font;return mctx.measureText(t).width};
+/* work out the logical page size and the order of shown pages (built-in pages, then added pages after their anchor) */
+function relayout(){const [w,h]=sizeOf(DS.fmt);PW=1500;PH=Math.round(1500*h/w);Uu=Math.min(PW,PH)/1000;
+  const f=DS.fmt,by=id=>DS.pages.find(p=>p.id===id),out=[];if(f.cover)out.push(by('cover'));if(f.yearPg)out.push(by('yr'));
+  for(let m=0;m<12;m++){if(f.struct==='pair')out.push(by('p'+m));out.push(by('g'+m))}
+  let pend=DS.pages.filter(p=>p.c);
+  for(let pass=0;pend.length&&pass<80;pass++){const next=[];
+    for(const c of pend){let i;if(c.after==='^')i=0;else{i=out.findIndex(q=>q.id===c.after);if(i<0)i=out.findIndex(q=>q.id===c.after.replace(/^p/,'g'));
+        if(i<0){if(pend.some(q=>q.id===c.after)){next.push(c);continue}i=out.length-1}i++}
+      while(i<out.length&&out[i].c&&out[i].after===c.after)i++;out.splice(i,0,c)}
+    pend=next}
+  out.push(...pend);VP=out.filter(p=>!p.off);HIDP=out.filter(p=>p.off);
+  if(!VP.length){out[0].off=false;VP=[out[0]];HIDP=out.slice(1).filter(p=>p.off)}
+  pi=Math.max(0,Math.min(pi,VP.length-1));const st=$('#stage');st.style.aspectRatio=`${PW}/${PH}`;st.style.maxWidth=`calc(76vh * ${(PW/PH).toFixed(4)})`}
 
 /* local image store (used only when uploads to the account are unavailable) */
 const limg=id=>{try{return (JSON.parse(localStorage.getItem(LSIMGS)||'{}'))[id]||null}catch(e){return null}};
@@ -777,18 +836,19 @@ function imgOf(r){const key=r.k+':'+r.id;let o=IC.get(key);if(o)return o;const e
   else{const d=limg(r.id);if(d)el.src=d;else el.onerror()}
   return o}
 let ilT=0;function imgLoaded(){clearTimeout(ilT);ilT=setTimeout(()=>{drawStage();dirtyAll()},80)}
-const refsOf=p=>[p.img,...p.els.filter(e=>e.t==='img').map(elRef),p.type==='grid'?DS.theme.bgImg:DS.theme.ovImg].filter(Boolean);
+const paperPg=p=>p.type==='grid'||p.type==='year'||p.type==='free';
+const refsOf=p=>{const T=thOf(p);return [p.img,...p.els.filter(e=>e.t==='img').map(elRef),paperPg(p)?T.bgImg:T.ovImg].filter(Boolean)};
 function coverImg(c,ref,x,y,w,h){const I=imgOf(ref);if(I.ready){const g=geom(I.el,ref,w,h);c.drawImage(I.el,x+g.dx,y+g.dy,g.dw,g.dh)}}
-function ovl(c){const r=DS.theme.ovImg,I=r&&imgOf(r);if(I&&I.ready)c.drawImage(I.el,0,0,PW,PH)}
+function ovl(c){const r=TH().ovImg,I=r&&imgOf(r);if(I&&I.ready)c.drawImage(I.el,0,0,PW,PH)}
 
-/* ---------- canvas drawing ---------- */
+/* ---------- canvas drawing primitives ---------- */
 function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function geom(el,im,w,h){const s=Math.max(w/el.naturalWidth,h/el.naturalHeight)*(im.z||1),dw=el.naturalWidth*s,dh=el.naturalHeight*s;return {dw,dh,dx:(w-dw)*(.5+(im.ox||0)/2),dy:(h-dh)*(.5+(im.oy||0)/2)}}
-function drawPhoto(c,im,x,y,w,h,r,ed){const T=DS.theme;c.save();rr(c,x,y,w,h,r);c.clip();
+function drawPhoto(c,im,x,y,w,h,r,ed){const T=TH();c.save();rr(c,x,y,w,h,r);c.clip();
   const I=im&&imgOf(im);
   if(I&&I.ready){const g=geom(I.el,im,w,h);c.drawImage(I.el,x+g.dx,y+g.dy,g.dw,g.dh)}
   else{const gr=c.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,tint(T.primary,.16));gr.addColorStop(1,tint(T.gold,.24));c.fillStyle='#fff';c.fillRect(x,y,w,h);c.fillStyle=gr;c.fillRect(x,y,w,h);
-    if(ed){c.fillStyle=tint(T.primary,.75);c.font=`600 ${Math.round(Math.min(40,w/11))}px "${T.font}","Kantumruy Pro"`;c.textAlign='center';c.textBaseline='middle';c.fillText(I&&!I.failed?'កំពុងផ្ទុក…':'＋ ចុចដើម្បីដាក់រូបភាព',x+w/2,y+h/2)}}
+    if(ed){c.fillStyle=tint(T.primary,.75);c.font=`600 ${Math.round(Math.min(40*Uu,w/11))}px "${T.font}","Kantumruy Pro"`;c.textAlign='center';c.textBaseline='middle';c.fillText(I&&!I.failed?'កំពុងផ្ទុក…':'＋ ចុចដើម្បីដាក់រូបភាព',x+w/2,y+h/2)}}
   c.restore()}
 function shape(c,k,cx,cy,r,fill){c.save();c.fillStyle=fill;c.strokeStyle=fill;c.lineWidth=Math.max(3,r*.13);c.beginPath();
   if(k==='circle'||k==='ring')c.arc(cx,cy,r*(k==='ring'?.92:1),0,Math.PI*2);
@@ -801,68 +861,154 @@ function cBloom(c,x,y,s){for(const [a,col] of [[-62,'#d94f84'],[62,'#d94f84'],[-
 function sprig(c,len,col,ang){c.save();c.rotate(ang);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.5,len*.14,len,0);c.stroke();
   for(let i=1;i<=7;i++){const t=i/8,px=len*t,py=2*(1-t)*t*len*.14;for(const sg of [-1,1]){c.save();c.translate(px,py);c.rotate(sg*.75);c.beginPath();c.ellipse(len*.07,0,len*.085*(1-t*.45),len*.03,0,0,Math.PI*2);c.fill();c.restore()}}
   c.restore()}
-function kCloud(c,x,y,s,face){c.save();c.fillStyle='#ffffff';c.shadowColor='rgba(255,130,175,.3)';c.shadowBlur=s*.35;c.beginPath();
-  for(const [dx,dy,r] of [[0,0,1],[-.9,.25,.7],[.9,.25,.72],[-.45,-.35,.75],[.45,-.3,.7]]){c.moveTo(x+dx*s+r*s*.75,y+dy*s);c.arc(x+dx*s,y+dy*s,r*s*.75,0,Math.PI*2)}
-  c.fill();rr(c,x-1.4*s,y,2.8*s,.78*s,.39*s);c.fill();c.restore();
-  if(face){c.save();for(const k of [-1,1]){c.fillStyle='#5a3a4a';c.beginPath();c.ellipse(x+k*.32*s,y+.12*s,s*.07,s*.1,0,0,Math.PI*2);c.fill();c.fillStyle='#ffadc9';c.beginPath();c.arc(x+k*.58*s,y+.33*s,s*.12,0,Math.PI*2);c.fill()}
-    c.strokeStyle='#5a3a4a';c.lineWidth=s*.045;c.lineCap='round';c.beginPath();c.moveTo(x-.1*s,y+.3*s);c.quadraticCurveTo(x,y+.4*s,x+.1*s,y+.3*s);c.stroke();c.restore()}}
-function cuteCorners(c){const T=DS.theme;for(const [x,y,r,col,a] of [[0,0,190,T.primary,.09],[175,48,26,T.gold,.22],[PW,0,130,T.gold,.13],[PW-170,36,14,T.primary,.2],[PW,PH,230,T.primary,.08],[PW-250,PH-40,18,T.gold,.25],[0,PH,110,T.gold,.12]]){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=tint(col,a);c.fill()}}
-function corners(c,kind){if(kind==='none')return;if(kind==='cute')return cuteCorners(c);for(const [x,y,sx,sy] of [[0,0,1,1],[PW,0,-1,1],[0,PH,1,-1],[PW,PH,-1,-1]]){c.save();c.translate(x,y);c.scale(sx,sy);
+function cuteCorners(c){const T=TH();for(const [x,y,r,col,a] of [[0,0,190,T.primary,.09],[175*Uu,48*Uu,26,T.gold,.22],[PW,0,130,T.gold,.13],[PW-170*Uu,36*Uu,14,T.primary,.2],[PW,PH,230,T.primary,.08],[PW-250*Uu,PH-40*Uu,18,T.gold,.25],[0,PH,110,T.gold,.12]]){c.beginPath();c.arc(x,y,r*Uu,0,Math.PI*2);c.fillStyle=tint(col,a);c.fill()}}
+function corners(c,kind){const T=TH();if(kind==='none')return;if(kind==='cute')return cuteCorners(c);
+  if(kind==='frame'){c.save();c.strokeStyle=T.gold;c.lineWidth=4*Uu;c.strokeRect(26*Uu,26*Uu,PW-52*Uu,PH-52*Uu);c.globalAlpha=.65;c.lineWidth=1.5*Uu;c.strokeRect(38*Uu,38*Uu,PW-76*Uu,PH-76*Uu);c.globalAlpha=1;c.fillStyle=T.gold;
+    for(const [x,y] of [[26*Uu,26*Uu],[PW-26*Uu,26*Uu],[26*Uu,PH-26*Uu],[PW-26*Uu,PH-26*Uu]]){c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillRect(-10*Uu,-10*Uu,20*Uu,20*Uu);c.restore()}c.restore();return}
+  for(const [x,y,sx,sy] of [[0,0,1,1],[PW,0,-1,1],[0,PH,1,-1],[PW,PH,-1,-1]]){c.save();c.translate(x,y);c.scale(sx*Uu,sy*Uu);
   if(kind==='leaf'){sprig(c,250,'rgba(150,170,150,.38)',.42);sprig(c,200,'rgba(150,170,150,.3)',1.15)}
   else{sprig(c,190,'rgba(70,140,90,.45)',.35);sprig(c,160,'rgba(70,140,90,.4)',1.2);cBloom(c,70,95,70)}
   c.restore()}}
 function fitText(c,t,max){if(c.measureText(t).width<=max)return t;while(t.length>1&&c.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'}
 function goldGrad(c,y0,y1){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff3c4');g.addColorStop(.55,'#f1c35b');g.addColorStop(1,'#c58b2a');return g}
 const holD=n=>(holsYear(ymd(n)[0])[n]||[]).filter(h=>!S.cfg.hide.includes(h.id));
-function notesFor(p){const T=DS.theme,y=DS.year,m=p.m,first=D(y,m,1),dim=D(y,m+1,1)-first,out=[],last={};
+function notesFor(p){const T=TH(),dark=lum(T.paper)<.5,y=DS.year,m=p.m,first=D(y,m,1),dim=D(y,m+1,1)-first,out=[],last={};
   for(let i=0;i<dim;i++){const n=first+i;for(const h of holD(n)){const r=last[h.id];if(r&&r.e===n-1)r.e=n;else{last[h.id]={s:n,e:n,name:h.name,t:h.t};out.push(last[h.id])}}}
-  const L=out.map(r=>({k:r.s,c:r.t==='h'?T.red:'#8a7f7a',t:`${dk(ymd(r.s)[2])}${r.e>r.s?'–'+dk(ymd(r.e)[2]):''} ${SM[m]} ៖ ${r.name}`}));
+  const L=out.map(r=>({k:r.s,c:r.t==='h'?T.red:dark?'#b8b8b8':'#8a7f7a',t:`${dk(ymd(r.s)[2])}${r.e>r.s?'–'+dk(ymd(r.e)[2]):''} ${SM[m]} ៖ ${r.name}`}));
   for(const [k,v] of Object.entries(DS.days)){if(!v.note)continue;const n=fromIso(k);if(n<first||n>=first+dim)continue;L.push({k:n+.5,c:v.fill||T.primary,t:`${dk(ymd(n)[2])} ${SM[m]} ៖ ${v.note}`})}
   L.sort((a,b)=>a.k-b.k);
-  for(const l of String(p.extra||'').split('\n'))if(l.trim())L.push({k:1e9,c:'#555555',t:l.trim()});
+  for(const l of String(p.extra||'').split('\n'))if(l.trim())L.push({k:1e9,c:dark?'#e6e6e6':'#555555',t:l.trim()});
   return L}
-let cells=[],B=new Map();
-function drawGrid(c,p,ed,stage,only){const has=k=>!only||only.has(k),T=DS.theme,y=DS.year,m=p.m,dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a';
-  if(has('corners'))corners(c,T.orn);
-  const GX=80,GW=880,BY=205,BH=58,RY=272,RB=T.notes?805:900,first=D(y,m,1),dim=D(y,m+1,1)-first,l1=lunar(first),l2=lunar(first+dim-1),Y=yearInfo(first+14);
-  if(has('head')){c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle=T.primary;c.font=`600 30px "${T.font}","Kantumruy Pro"`;
-  c.fillText(`${LM[l1.m]}${l1.m!==l2.m?' – '+LM[l2.m]:''}`,GX+4,128);
-  c.fillStyle=mute;c.font=`400 22px "${T.font}","Kantumruy Pro"`;c.fillText(`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,GX+4,166);
-  c.textAlign='right';c.fillStyle=T.primary;c.font=`${tw()} 76px "${T.tfont}","Moul"`;c.fillText(p.label||SM[m],GX+GW,170);
-  c.fillStyle=T.gold;c.font=`700 64px "${T.font}","Kantumruy Pro"`;c.fillText(dk(y),p.frame?1430:GX+GW,p.frame?190:110)}
-  const cw=GW/7;if(has('table')){rr(c,GX,BY,GW,BH,14);c.fillStyle=tint(T.primary,.13);c.fill();
-  c.textAlign='center';c.textBaseline='middle';c.font=`600 23px "${T.font}","Kantumruy Pro"`;
-  WD.forEach((w,i)=>{c.fillStyle=i===0?T.red:T.primary;c.fillText(w,GX+cw*(i+.5),BY+BH/2+1)});
-  const sd=new Date(first*864e5).getUTCDay(),rows=Math.ceil((sd+dim)/7),rh=(RB-RY)/rows,fs=Math.min(46,rh*.46);
-  for(let d=1;d<=dim;d++){const n=first+d-1,ix=sd+d-1,col=ix%7,row=Math.floor(ix/7),cx=GX+cw*(col+.5),cy=RY+rh*row+rh*(T.lunar?.4:.5),st=DS.days[iso(n)]||{},hol=holD(n).some(h=>h.t==='h');
-    let nc=st.color||(hol||col===0?T.red:ink);
-    if(T.orn==='cute'&&has('table')){rr(c,GX+cw*col+5,RY+rh*row+4,cw-10,rh-8,18);c.fillStyle=tint(T.primary,.07);c.fill()}
-    if(st.shape){shape(c,st.shape,cx,cy,fs*.78,st.fill||T.red);if(!st.color&&st.shape!=='ring')nc='#ffffff'}
-    c.fillStyle=nc;c.font=`700 ${Math.round(fs)}px "${T.font}","Kantumruy Pro"`;c.fillText(dk(d),cx,cy+2);
-    if(T.lunar){c.fillStyle=mute;c.font=`400 ${Math.round(Math.min(19,rh*.19))}px "${T.font}","Kantumruy Pro"`;c.fillText(dLday(lunar(n)),cx,cy+fs*.5+rh*.17)}
-    if(stage)cells.push({x:GX+cw*col,y:RY+rh*row,w:cw,h:rh,ds:iso(n)})}}
-  if(T.notes&&has('notes')){const L=notesFor(p).slice(0,8),two=L.length>4,colW=two?GW/2:GW;c.textAlign='left';c.textBaseline='middle';c.font=`400 20px "${T.font}","Kantumruy Pro"`;
-    L.forEach((l,i)=>{const x=GX+4+(two&&i>=Math.ceil(L.length/2)?colW:0),yy=842+30*(two?i%Math.ceil(L.length/2):i);c.fillStyle=l.c;c.beginPath();c.arc(x+5,yy,5,0,Math.PI*2);c.fill();c.fillText(fitText(c,l.t,colW-34),x+18,yy+1)})}
-  if(p.frame&&has('frame'))drawPhoto(c,p.img,1010,235,420,540,34,ed)}
+
+/* ---------- painters: one layout code path draws to the canvas and to PowerPoint ---------- */
+const fnt=o=>`${o.b?700:400} ${Math.round(o.s*10)/10}px "${o.f||TH().font}","Kantumruy Pro"`;
+function cvP(c,only){const P={L:'',ok:()=>!only||only.has(P.L),
+  text(t,x,y,w,h,o){if(!P.ok()||!t)return;c.save();c.font=fnt(o);c.textBaseline='middle';const al=o.al||'left';c.textAlign=al;let s=String(t);if(o.fit)s=fitText(c,s,w);
+    c.fillStyle=o.grad?goldGrad(c,y+h*.08,y+h*.92):o.col;if(o.sh){c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=o.s*.3;c.shadowOffsetY=o.s*.04}
+    c.fillText(s,al==='center'?x+w/2:al==='right'?x+w:x,y+h/2+o.s*.04);c.restore()},
+  rect(x,y,w,h,o){if(!P.ok())return;c.save();rr(c,x,y,w,h,o.r||0);if(o.fill){c.globalAlpha=o.op??1;c.fillStyle=o.fill;c.fill()}if(o.line){c.globalAlpha=o.lop??1;c.lineWidth=o.lw||2;c.strokeStyle=o.line;c.stroke()}c.restore()},
+  line(x1,y1,x2,y2,o){if(!P.ok())return;c.save();c.globalAlpha=o.op??1;c.strokeStyle=o.col;c.lineWidth=o.lw||2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore()},
+  mark(k,cx,cy,r,fill){if(P.ok())shape(c,k,cx,cy,r,fill)},
+  photo(im,x,y,w,h,r,ed){if(P.ok())drawPhoto(c,im,x,y,w,h,r,ed)},
+  raster(fn){if(P.ok()){c.save();fn(c);c.restore()}}};return P}
+const XI=v=>Math.round(v*PU*1000)/1000,PT=px=>Math.round(px*PU*72*10)/10,HX=c=>c.slice(1).toUpperCase(),TR=op=>Math.round((1-(op??1))*100);
+function cv2(w,h,sc){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));const c=cv.getContext('2d');c.setTransform(sc,0,0,sc,0,0);return [cv,c]}
+function photoData(im,w,h,r,sc,png){const [cv,c]=cv2(w,h,sc);drawPhoto(c,im,0,0,w,h,r,false);return cv.toDataURL(png?'image/png':'image/jpeg',.88)}
+const SHN={circle:'ellipse',ring:'ellipse',heart:'heart',star:'star5',square:'roundRect'};
+function shp(s,k,x,y,w,h,fill,op=1){const o={x:XI(x),y:XI(y),w:XI(w),h:XI(h)};
+  if(k==='ring'){o.fill={type:'none'};o.line={color:HX(fill),width:Math.max(1,PT(Math.min(w,h)*.065))}}else{o.fill={color:HX(fill),transparency:TR(op)};o.line={type:'none'}}
+  if(k==='square')o.rectRadius=XI(Math.min(w,h)*.15);s.addShape(SHN[k]||'ellipse',o)}
+function ppP(s){const P={L:'',
+  text(t,x,y,w,h,o){if(!t)return;let v=String(t);if(o.fit){mctx.font=fnt(o);v=fitText(mctx,v,w)}
+    s.addText(v,{x:XI(x),y:XI(y),w:XI(w),h:XI(h),margin:0,valign:'middle',align:o.al||'left',wrap:false,fit:'none',fontFace:o.f||TH().font,fontSize:PT(o.s),color:HX(o.grad?'#f1c35b':o.col),bold:!!o.b,
+      ...(o.sh?{shadow:{type:'outer',color:'000000',opacity:.45,blur:Math.max(1,PT(o.s*.3)),offset:Math.max(.5,PT(o.s*.04)),angle:90}}:{})})},
+  rect(x,y,w,h,o){const q={x:XI(x),y:XI(y),w:XI(w),h:XI(h),fill:o.fill?{color:HX(o.fill),transparency:TR(o.op)}:{type:'none'},line:o.line?{color:HX(o.line),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.lop)}:{type:'none'}};
+    if(o.r)q.rectRadius=XI(Math.min(o.r,w/2,h/2));s.addShape(o.r?'roundRect':'rect',q)},
+  line(x1,y1,x2,y2,o){s.addShape('line',{x:XI(Math.min(x1,x2)),y:XI(Math.min(y1,y2)),w:XI(Math.abs(x2-x1)),h:XI(Math.abs(y2-y1)),line:{color:HX(o.col),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.op)}})},
+  mark(k,cx,cy,r,fill){shp(s,k,cx-r,cy-r,2*r,2*r,fill)},
+  photo(im,x,y,w,h,r){if(im&&imgOf(im).ready)s.addImage({data:photoData(im,w,h,r,2,true),x:XI(x),y:XI(y),w:XI(w),h:XI(h)});else P.rect(x,y,w,h,{fill:TH().primary,op:.14,r})},
+  raster(fn){const [cv,c]=cv2(PW,PH,1);fn(c);s.addImage({data:cv.toDataURL('image/png'),x:0,y:0,w:XI(PW),h:XI(PH)})}};return P}
+
+/* ---------- calendar page: default block positions come from the layout, the user can move any block ---------- */
+let cells=[],B=new Map(),BB={};
+function gridDef(p){const T=TH(),lay=p.frame?layoutOf(p):'full',bot=PH-95*Uu;let x,w,y0,F=null,yr=null,fr=34*Uu;
+  if(lay==='top'){const M=Math.round(64*Uu),ph=Math.round((PH-2*M)*Math.min(.46,Math.max(.25,.315*PH/PW)));F=[M,M,PW-2*M,ph];fr=28*Uu;x=M+12;w=PW-2*M-24;y0=M+ph+Math.round(18*Uu)}
+  else{y0=Math.round(60*Uu);if(lay==='side'){x=80;w=880}else if(lay==='left'){x=540;w=880}else{x=80;w=PW-160}}
+  const BY=y0+145*Uu,RB=bot-(T.notes?95*Uu:0);
+  if(lay==='side'||lay==='left'){const fy=BY+30*Uu;F=[lay==='side'?1010:70,fy,420,Math.max(120,bot-125*Uu-fy)];yr={x:lay==='side'?1430:70,al:lay==='side'?'right':'left'}}
+  const mw=measure(`${tw()} ${76*Uu}px "${T.tfont}","Kantumruy Pro"`,p.label||SM[p.m]),yw=measure(`700 ${64*Uu}px "${T.font}","Kantumruy Pro"`,dk(DS.year))+30*Uu;
+  return {lay,photo:F,fr,yal:yr?yr.al:'right',head:[x,y0,w,145*Uu],year:yr?[yr.al==='right'?yr.x-yw:yr.x,BY-77*Uu,yw,80*Uu]:[x+w-mw-28*Uu-yw,y0+48*Uu,yw,80*Uu],grid:[x,BY,w,RB-BY],notes:[x,RB+12*Uu,w,135*Uu]}}
+function gridGeo(p){const g=gridDef(p),b=p.box||{};for(const k of ['head','year','grid','notes'])if(b[k])g[k]=b[k];if(g.photo&&b.photo)g.photo=b.photo;return g}
+const wkSet=T=>new Set(T.wkend==='none'?[]:T.wkend==='sunsat'?[0,6]:[0]);
+function drawGridP(P,p,ed,stage){const T=TH(),g=gridGeo(p),hid=p.hide||[],y=DS.year,m=p.m,dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a';
+  P.L='corners';if(T.orn!=='none')P.raster(c=>corners(c,T.orn));
+  P.L='frame';if(g.photo)P.photo(p.img,...g.photo,p.pr??g.fr,ed);
+  const first=D(y,m,1),dim=D(y,m+1,1)-first,l1=lunar(first),l2=lunar(first+dim-1),Y=yearInfo(first+14);
+  P.L='head';
+  if(!hid.includes('head')){const [hx,hy,hw,hh]=g.head,k=hh/(145*Uu),u=Uu*k;
+    P.text(`${LM[l1.m]}${l1.m!==l2.m?' – '+LM[l2.m]:''}`,hx+4*k,hy+36*u,hw*.55,44*u,{s:30*u,b:true,col:T.primary});
+    P.text(`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,hx+4*k,hy+82*u,hw*.55,32*u,{s:22*u,col:mute});
+    const mn=p.label||SM[m],ms=76*u,mw=measure(`${tw()} ${ms}px "${T.tfont}","Kantumruy Pro"`,mn),my=hy+88*u;
+    P.text(mn,hx+hw-mw-40*u,my-50*u,mw+40*u,100*u,{s:ms,f:T.tfont,b:tw()===700,col:T.primary,al:'right'});
+    if(T.en)P.text(EN[m].toUpperCase(),hx+hw-420*u,hy+2*u,420*u,24*u,{s:18*u,b:true,col:mute,al:'right'})}
+  if(!hid.includes('year')){const [yx,yy,yw,yh]=g.year;P.text(dk(y),yx,yy,yw,yh,{s:yh*.8,b:true,col:T.gold,al:g.yal})}
+  P.L='table';
+  if(!hid.includes('grid')){const [x,BY,w,gh]=g.grid,cw=w/7,bh=Math.min(58*Uu,gh*.12),kb=bh/(58*Uu),RY=BY+bh+9*Uu*kb,RB=BY+gh,big=Math.max(1,w/880);
+    const ws=T.ws==='mon'?1:0,wk=wkSet(T),names=T.wd==='short'?WDS:T.wd==='en'?WDE:WD,solid=T.band==='solid',onP=lum(T.primary)>.62?'#1a1a1a':'#ffffff',br=14*Uu*kb;
+    if(T.band==='soft')P.rect(x,BY,w,bh,{fill:T.primary,op:dark?.22:.13,r:br});else if(solid)P.rect(x,BY,w,bh,{fill:T.primary,r:br});else if(T.band==='line')P.line(x,BY+bh-1.5*Uu,x+w,BY+bh-1.5*Uu,{col:T.primary,lw:3*Uu});
+    let wsz=(T.wd==='en'?20:T.wd==='short'?25:23)*Uu*Math.min(kb*big,1.6);const mx=Math.max(...names.map(n=>measure(fnt({s:wsz,b:true}),n)));if(mx>cw*.88)wsz*=cw*.88/mx;
+    for(let i=0;i<7;i++){const d=(i+ws)%7;P.text(names[d],x+cw*i,BY,cw,bh,{s:wsz,b:true,col:solid?onP:wk.has(d)?T.red:T.primary,al:'center'})}
+    const sd=(new Date(first*864e5).getUTCDay()-ws+7)%7,rows=Math.ceil((sd+dim)/7),rh=(RB-RY)/rows,tl=T.npos==='tl',pad=Math.min(12*Uu,cw*.1);
+    const fs=Math.min(46*Uu*big,rh*(tl?.4:.46),cw*.4)*T.nscale,ls=Math.min(19*Uu*big,rh*.19,cw*.16),gl={col:T.primary,lw:1.5*Uu,op:dark?.35:.22};
+    if(T.cell==='grid'){for(let r=0;r<=rows;r++)P.line(x,RY+rh*r,x+w,RY+rh*r,gl);for(let i=0;i<=7;i++)P.line(x+cw*i,RY,x+cw*i,RY+rh*rows,gl)}
+    else if(T.cell==='lines')for(let r=0;r<=rows;r++)P.line(x,RY+rh*r,x+w,RY+rh*r,gl);
+    const fade=mix(ink,T.paper,.6),fadeM=mix(mute,T.paper,.5),nf=`700 ${Math.round(fs)}px "${T.font}","Kantumruy Pro"`;
+    for(let ix=0;ix<rows*7;ix++){const n=first-sd+ix,inM=n>=first&&n<first+dim;if(!inM&&!T.adj)continue;
+      const col=ix%7,row=ix/7|0,X=x+cw*col,Y0=RY+rh*row,dw=(col+ws)%7,dd=ymd(n)[2],st=inM?DS.days[iso(n)]||{}:{},hol=inM&&holD(n).some(h=>h.t==='h'),ds=dk(dd);
+      if(T.cell==='bubble'&&inM)P.rect(X+5*Uu*kb,Y0+4*Uu*kb,cw-10*Uu*kb,rh-8*Uu*kb,{fill:T.primary,op:dark?.14:.07,r:Math.min(18*Uu,rh*.3)});
+      let nc=!inM?fade:st.color||(hol||wk.has(dw)?T.red:ink);
+      const cx=tl?X+pad+measure(nf,ds)/2:X+cw/2,cy=tl?Y0+pad*.6+fs*.8:Y0+rh*(T.lunar?.4:.5);
+      if(st.shape){P.mark(st.shape,cx,cy,fs*.78,st.fill||T.red);if(!st.color&&st.shape!=='ring')nc='#ffffff'}
+      if(tl)P.text(ds,X+pad,cy-fs*.75,cw-2*pad,fs*1.5,{s:fs,b:true,col:nc});else P.text(ds,X,cy-fs*.75,cw,fs*1.5,{s:fs,b:true,col:nc,al:'center'});
+      if(T.lunar){const ly=tl?cy+fs*.5+ls*1.1:cy+fs*.5+rh*.17;P.text(dLday(lunar(n)),tl?X+pad:X,ly-ls*.8,tl?cw-2*pad:cw,ls*1.6,{s:ls,col:inM?mute:fadeM,al:tl?'left':'center'})}
+      if(stage&&inM)cells.push({x:X,y:Y0,w:cw,h:rh,ds:iso(n)})}}
+  P.L='notes';
+  if(T.notes&&!hid.includes('notes')){const [nx0,ny,nw,nh]=g.notes,lh=30*Uu,per=Math.max(1,Math.floor((nh-10*Uu)/lh)),all=notesFor(p),two=all.length>per&&nw>=500,L=all.slice(0,per*(two?2:1)),half=two?Math.ceil(L.length/2):L.length,colW=two?nw/2:nw;
+    L.forEach((l,i)=>{const nx=nx0+4+(two&&i>=half?colW:0),yy=ny+25*Uu+lh*(two?i%half:i);P.mark('circle',nx+5*Uu,yy,5*Uu,l.c);P.text(l.t,nx+18*Uu,yy-lh/2,colW-34*Uu,lh,{s:20*Uu,col:l.c,fit:true})})}}
+const pad4=(b,d)=>[b[0]-d,b[1]-d,b[2]+2*d,b[3]+2*d];
+const unionB=(a,b)=>{const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);return [x,y,Math.max(a[0]+a[2],b[0]+b[2])-x,Math.max(a[1]+a[3],b[1]+b[3])-y]};
+function layerBox(p,k){CT=thOf(p);try{const g=gridGeo(p);return pad4(k==='head'?unionB(g.head,g.year):k==='notes'?g.notes:g.grid,12*Uu)}finally{CT=null}}
+
+/* ---------- whole-year page ---------- */
+const yearGeo=p=>{const b=p.box||{};return {head:b.head||[0,35*Uu,PW,148*Uu],grid:b.grid||[70,212*Uu,PW-140,PH-267*Uu]}};
+function drawYearP(P,p,stage){const T=TH(),y=DS.year,dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a',Y=yearInfo(D(y,5,1)),g=yearGeo(p),hid=p.hide||[];
+  P.L='corners';if(T.orn!=='none')P.raster(c=>corners(c,T.orn));
+  P.L='head';if(!hid.includes('head')){const [hx,hy,hw,hh]=g.head,u=Uu*hh/(148*Uu);
+    P.text(p.title||'ប្រតិទិនឆ្នាំ '+dk(y),hx,hy,hw,120*u,{s:64*u,f:T.tfont,b:tw()===700,col:T.primary,al:'center'});
+    P.text(`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,hx,hy+112*u,hw,36*u,{s:24*u,col:mute,al:'center'})}
+  P.L='table';if(hid.includes('grid'))return;
+  const [gx,gy,gw,gh]=g.grid,cols=gw>=gh*1.45?4:gw<gh*.55?2:3,rws=12/cols,mw=gw/cols,mh=gh/rws,pd=Math.min(16*Uu,mw*.05);
+  const ws=T.ws==='mon'?1:0,wk=wkSet(T),names=T.wd==='en'?WDE.map(s=>s[0]):WDS,onP=lum(T.primary)>.62?'#1a1a1a':'#ffffff';
+  for(let m=0;m<12;m++){const X=gx+mw*(m%cols)+pd,Yt=gy+mh*(m/cols|0)+pd,W=mw-2*pd,H=mh-2*pd,cc=W/7,nH=Math.min(46*Uu,H*.17),wH=Math.min(30*Uu,H*.11),rH=(H-nH-wH)/6;
+    if(T.cell==='bubble')P.rect(X-pd*.5,Yt-pd*.5,W+pd,H+pd,{fill:T.primary,op:dark?.12:.06,r:16*Uu});else if(T.cell==='grid'||T.cell==='lines')P.rect(X-pd*.5,Yt-pd*.5,W+pd,H+pd,{line:T.primary,lw:1.5*Uu,lop:dark?.35:.25,r:8*Uu});
+    P.text(SM[m],X+4*Uu,Yt,W*.62,nH,{s:nH*.56,b:true,col:T.primary});if(T.en)P.text(EN[m].slice(0,3).toUpperCase(),X+W*.5,Yt,W*.5-4*Uu,nH,{s:nH*.4,b:true,col:mute,al:'right'});
+    const solid=T.band==='solid';if(T.band==='soft')P.rect(X,Yt+nH,W,wH,{fill:T.primary,op:dark?.2:.12,r:wH*.3});else if(solid)P.rect(X,Yt+nH,W,wH,{fill:T.primary,r:wH*.3});else if(T.band==='line')P.line(X,Yt+nH+wH,X+W,Yt+nH+wH,{col:T.primary,lw:1.5*Uu});
+    const wsz=Math.min(wH*.56,cc*.5);for(let i=0;i<7;i++){const d=(i+ws)%7;P.text(names[d],X+cc*i,Yt+nH,cc,wH,{s:wsz,b:true,col:solid?onP:wk.has(d)?T.red:T.primary,al:'center'})}
+    const first=D(y,m,1),dim=D(y,m+1,1)-first,sd=(new Date(first*864e5).getUTCDay()-ws+7)%7,fs=Math.min(rH*.56,cc*.42)*T.nscale;
+    for(let d=1;d<=dim;d++){const n=first+d-1,ix=sd+d-1,col=ix%7,row=ix/7|0,cx=X+cc*(col+.5),cy=Yt+nH+wH+rH*(row+.5),st=DS.days[iso(n)]||{},hol=holD(n).some(h=>h.t==='h');
+      let nc=st.color||(hol||wk.has((col+ws)%7)?T.red:ink);if(st.shape){P.mark(st.shape,cx,cy,Math.min(rH,cc)*.42,st.fill||T.red);if(!st.color&&st.shape!=='ring')nc='#ffffff'}
+      P.text(dk(d),X+cc*col,cy-rH/2,cc,rH,{s:fs,b:hol,col:nc,al:'center'});if(stage)cells.push({x:X+cc*col,y:cy-rH/2,w:cc,h:rH,ds:iso(n)})}}}
+
+/* ---------- cover and photo pages ---------- */
+const photoBox=p=>(p.box&&p.box.photo)||[0,0,PW,PH];
+const fullBox=b=>b[0]<=1&&b[1]<=1&&b[0]+b[2]>=PW-1&&b[1]+b[3]>=PH-1;
 let coverBox=null;
-function drawCover(c,p,ed,o={}){const T=DS.theme;if(o.photo!==false)drawPhoto(c,p.img,0,0,PW,PH,0,ed);ovl(c);
-  const title=p.title,sub=p.sub||kmd(DS.year);c.textAlign='center';c.textBaseline='middle';
-  c.font=`${tw()} 88px "${T.tfont}","Moul"`;const w1=c.measureText(sub).width;c.font=`${tw()} 44px "${T.tfont}","Moul"`;const w0=c.measureText(title).width;
-  const bw=Math.max(460,w1+140,w0+140),bh=title?222:140,bx=PW/2-bw/2,by=PH-bh-70;coverBox={bw,bh,bx,by,title,sub};
-  if(T.orn==='cute'){rr(c,bx,by,bw,bh,bh/2);c.fillStyle='rgba(255,255,255,.96)';c.fill();c.lineWidth=5;c.strokeStyle=T.primary;c.stroke();
-    if(o.text===false)return;c.fillStyle=T.primary;if(title){c.font=`${tw()} 44px "${T.tfont}","Moul"`;c.fillText(title,PW/2,by+60)}c.font=`${tw()} 88px "${T.tfont}","Moul"`;c.fillText(sub,PW/2,title?by+150:by+bh/2+4);return}
-  c.fillStyle='#7d0c18';for(const s of [-1,1]){const ex=s<0?bx:bx+bw;c.beginPath();c.moveTo(ex-s*30,by+38);c.lineTo(ex+s*80,by+38);c.lineTo(ex+s*50,by+bh/2+19);c.lineTo(ex+s*80,by+bh);c.lineTo(ex-s*30,by+bh);c.fill()}
-  const g=c.createLinearGradient(0,by,0,by+bh);g.addColorStop(0,T.red);g.addColorStop(1,'#8e0f1c');rr(c,bx,by,bw,bh,24);c.fillStyle=g;c.fill();c.lineWidth=6;c.strokeStyle='#f3c96b';c.stroke();
-  rr(c,bx+11,by+11,bw-22,bh-22,16);c.lineWidth=2;c.strokeStyle='rgba(243,201,107,.7)';c.stroke();
-  if(T.orn!=='none'){c.save();c.fillStyle='#2f7d4e';for(const s of [-1,1]){const x=PW/2+s*(bw/2+78);c.beginPath();c.ellipse(x-s*10,by+bh+8,74,22,s*.3,0,Math.PI*2);c.fill();cBloom(c,x,by+bh,104)}c.restore()}
-  if(o.text===false)return;
-  if(title){c.fillStyle='#ffe7a6';c.font=`${tw()} 44px "${T.tfont}","Moul"`;c.fillText(title,PW/2,by+60)}
-  c.fillStyle=goldGrad(c,by+bh-120,by+bh-24);c.font=`${tw()} 88px "${T.tfont}","Moul"`;c.fillText(sub,PW/2,title?by+150:by+bh/2+4)}
-function drawPhotoPage(c,p,ed){drawPhoto(c,p.img,0,0,PW,PH,0,ed);ovl(c);if(p.badge==='none')return;
-  const t=p.label||SM[p.m];c.font=`${tw()} 52px "${DS.theme.tfont}","Moul"`;const w=c.measureText(t).width+76,h=104,x=p.badge[1]==='l'?60:PW-60-w,y=p.badge[0]==='b'?PH-60-h:60;
-  if(DS.theme.orn==='cute'){rr(c,x,y,w,h,h/2);c.fillStyle=DS.theme.primary;c.fill();c.lineWidth=5;c.strokeStyle='#ffffff';c.stroke();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffffff';c.fillText(t,x+w/2,y+h/2+4);return}
-  rr(c,x,y,w,h,18);c.fillStyle='rgba(70,38,12,.5)';c.fill();c.lineWidth=4;c.strokeStyle=goldGrad(c,y,y+h);c.stroke();rr(c,x+8,y+8,w-16,h-16,12);c.lineWidth=1.5;c.strokeStyle='rgba(241,195,91,.7)';c.stroke();
-  c.textAlign='center';c.textBaseline='middle';c.fillStyle=goldGrad(c,y+20,y+h-20);c.fillText(t,x+w/2,y+h/2+4)}
+function coverGeo(p){const T=TH(),st=T.cover,title=p.title,sub=p.sub||kmd(DS.year),ff=s=>`${tw()} ${s}px "${T.tfont}","Kantumruy Pro"`,bh0=(title?222:140)*Uu;
+  let ys=88*Uu,ts=44*Uu,bh=bh0,bw,bx,by;if(st==='bar'){bw=PW;bx=0;by=PH-bh-60*Uu}else{bw=Math.max(460*Uu,measure(ff(ys),sub)+140*Uu,title?measure(ff(ts),title)+140*Uu:0);bx=PW/2-bw/2;by=PH-bh-70*Uu}
+  const ob=p.box&&p.box.banner;if(ob)[bx,by,bw,bh]=ob;const k=bh/bh0,u=Uu*k;ys*=k;ts*=k;
+  const tc=st==='ribbon'?'#ffe7a6':st==='pill'?T.primary:st==='bar'?(lum(T.primary)>.62?'#1a1a1a':'#ffffff'):'#ffffff';
+  return coverBox={st,title,sub,bx,by,bw,bh,ys,ts,tc,u,yc:st==='ribbon'?'#f1c35b':tc,ty:by+60*u,yy:title?by+150*u:by+bh/2+4*u}}
+function coverBack(c,g){const T=TH(),{bx,by,bw,bh,u}=g;
+  if(g.st==='pill'){rr(c,bx,by,bw,bh,bh/2);c.fillStyle='rgba(255,255,255,.96)';c.fill();c.lineWidth=5*u;c.strokeStyle=T.primary;c.stroke();return}
+  if(g.st==='bar'){c.fillStyle=tint(T.primary,.93);c.fillRect(bx,by,bw,bh);c.fillStyle=tint(T.gold,.85);c.fillRect(bx,by+10*u,bw,2*u);c.fillRect(bx,by+bh-12*u,bw,2*u);return}
+  if(g.st==='clean'){const gr=c.createLinearGradient(0,PH*.45,0,PH);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.5)');c.fillStyle=gr;c.fillRect(0,PH*.45,PW,PH*.55);return}
+  c.fillStyle='#7d0c18';for(const s of [-1,1]){const ex=s<0?bx:bx+bw;c.beginPath();c.moveTo(ex-s*30*u,by+38*u);c.lineTo(ex+s*80*u,by+38*u);c.lineTo(ex+s*50*u,by+bh/2+19*u);c.lineTo(ex+s*80*u,by+bh);c.lineTo(ex-s*30*u,by+bh);c.fill()}
+  const gr=c.createLinearGradient(0,by,0,by+bh);gr.addColorStop(0,T.red);gr.addColorStop(1,'#8e0f1c');rr(c,bx,by,bw,bh,24*u);c.fillStyle=gr;c.fill();c.lineWidth=6*u;c.strokeStyle='#f3c96b';c.stroke();
+  rr(c,bx+11*u,by+11*u,bw-22*u,bh-22*u,16*u);c.lineWidth=2*u;c.strokeStyle='rgba(243,201,107,.7)';c.stroke();
+  if(T.orn!=='none'){c.save();c.fillStyle='#2f7d4e';for(const s of [-1,1]){const x=bx+bw/2+s*(bw/2+78*u);c.beginPath();c.ellipse(x-s*10*u,by+bh+8*u,74*u,22*u,s*.3,0,Math.PI*2);c.fill();cBloom(c,x,by+bh,104*u)}c.restore()}}
+function coverText(P,g){const T=TH(),b=tw()===700,sh=g.st==='clean';
+  if(g.title)P.text(g.title,g.bx,g.ty-g.ts*.8,g.bw,g.ts*1.6,{s:g.ts,f:T.tfont,b,col:g.tc,al:'center',sh});
+  P.text(g.sub,g.bx,g.yy-g.ys*.65,g.bw,g.ys*1.3,{s:g.ys,f:T.tfont,b,col:g.yc,al:'center',sh,grad:g.st==='ribbon'})}
+function photoUnder(c,p,ed){const pb=photoBox(p);if(!fullBox(pb)){c.fillStyle=TH().paper;c.fillRect(0,0,PW,PH)}drawPhoto(c,p.img,...pb,p.pr??0,ed)}
+function drawCover(c,p,ed){photoUnder(c,p,ed);ovl(c);if((p.hide||[]).includes('banner'))return;const g=coverGeo(p);coverBack(c,g);coverText(cvP(c),g)}
+function badgeGeo(p){const T=TH(),t=p.label||SM[p.m],st=T.cover;let s=(st==='clean'?64:52)*Uu,w=measure(`${tw()} ${s}px "${T.tfont}","Kantumruy Pro"`,t)+76*Uu,h=104*Uu,mg=60*Uu,x=p.badge[1]==='l'?mg:PW-mg-w,y=p.badge[0]==='b'?PH-mg-h:mg;
+  const ob=p.box&&p.box.badge;let u=Uu;if(ob){const k=ob[3]/h;[x,y,w,h]=ob;s*=k;u*=k}return {t,st,s,w,h,x,y,u}}
+function badgeBack(c,g){const T=TH(),{x,y,w,h,u}=g;
+  if(g.st==='pill'){rr(c,x,y,w,h,h/2);c.fillStyle=T.primary;c.fill();c.lineWidth=5*u;c.strokeStyle='#ffffff';c.stroke()}
+  else if(g.st==='bar'){rr(c,x,y,w,h,8*u);c.fillStyle=tint(T.primary,.93);c.fill()}
+  else if(g.st==='ribbon'){rr(c,x,y,w,h,18*u);c.fillStyle='rgba(70,38,12,.5)';c.fill();c.lineWidth=4*u;c.strokeStyle=goldGrad(c,y,y+h);c.stroke();rr(c,x+8*u,y+8*u,w-16*u,h-16*u,12*u);c.lineWidth=1.5*u;c.strokeStyle='rgba(241,195,91,.7)';c.stroke()}}
+function badgeText(P,g){const T=TH();P.text(g.t,g.x,g.y+4*g.u,g.w,g.h,{s:g.s,f:T.tfont,b:tw()===700,col:g.st==='ribbon'?'#f1c35b':g.st==='bar'&&lum(T.primary)>.62?'#1a1a1a':'#ffffff',al:'center',grad:g.st==='ribbon',sh:g.st==='clean'})}
+function drawPhotoPage(c,p,ed){photoUnder(c,p,ed);ovl(c);if(p.badge==='none')return;const g=badgeGeo(p);badgeBack(c,g);badgeText(cvP(c),g)}
 function drawEls(c,p,stage){for(const e of p.els){c.save();
   if(e.t==='text'){const lines=e.text.split('\n'),lh=e.size*1.5;c.font=`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro"`;const w=Math.max(30,...lines.map(l=>c.measureText(l).width)),h=lines.length*lh;
     if(stage)B.set(e.id,[e.x,e.y,w,h]);c.fillStyle=e.color;c.textBaseline='middle';c.textAlign=e.align;const ax=e.align==='center'?e.x+w/2:e.align==='right'?e.x+w:e.x;
@@ -872,78 +1018,170 @@ function drawEls(c,p,stage){for(const e of p.els){c.save();
     if(e.bw>0){rr(c,e.x,e.y,e.w,e.h,e.r);c.lineWidth=e.bw*2;c.strokeStyle=e.bc;c.save();rr(c,e.x,e.y,e.w,e.h,e.r);c.clip();c.stroke();c.restore()}}
   else if(e.t==='shape'){if(stage)B.set(e.id,[e.x,e.y,e.w,e.h]);c.globalAlpha=e.op;c.translate(e.x+e.w/2,e.y+e.h/2);c.scale(e.w/Math.min(e.w,e.h),e.h/Math.min(e.w,e.h));shape(c,e.shape,0,0,Math.min(e.w,e.h)/2*.92,e.fill)}
   c.restore()}}
-function drawPage(c,p,ed,stage){c.save();c.fillStyle=p.type==='grid'?DS.theme.paper:'#ffffff';c.fillRect(0,0,PW,PH);
-  if(p.type==='grid'&&DS.theme.bgImg){c.save();c.globalAlpha=DS.theme.bgOp;coverImg(c,DS.theme.bgImg,0,0,PW,PH);c.restore()}
-  if(p.type==='grid')drawGrid(c,p,ed,stage);else if(p.type==='cover')drawCover(c,p,ed);else drawPhotoPage(c,p,ed);
-  drawEls(c,p,stage);c.restore()}
-const areas=p=>p.type==='grid'?(p.frame?[[1010,235,420,540]]:[]):[[0,0,PW,PH]];
+function paperBg(c){const T=TH();c.fillStyle=T.paper;c.fillRect(0,0,PW,PH);if(T.bgImg){c.save();c.globalAlpha=T.bgOp;coverImg(c,T.bgImg,0,0,PW,PH);c.restore()}}
+function drawPaperP(P,p,ed,stage){if(p.type==='grid')drawGridP(P,p,ed,stage);else if(p.type==='year')drawYearP(P,p,stage);else{P.L='corners';if(TH().orn!=='none')P.raster(c=>corners(c,TH().orn))}}
+function drawPage(c,p,ed,stage){CT=thOf(p);try{c.save();c.fillStyle='#ffffff';c.fillRect(0,0,PW,PH);
+  if(paperPg(p)){paperBg(c);drawPaperP(cvP(c),p,ed,stage)}else if(p.type==='cover')drawCover(c,p,ed);else drawPhotoPage(c,p,ed);
+  drawEls(c,p,stage);c.restore()}finally{CT=null}}
+/* the blocks the user can grab on a page, with their current boxes */
+function blocksOf(p){const o={};CT=thOf(p);try{const hid=p.hide||[];
+  if(p.type==='grid'){const g=gridGeo(p);if(g.photo)o.photo=g.photo;for(const k of ['head','year','grid'])if(!hid.includes(k))o[k]=g[k];if(TH().notes&&!hid.includes('notes'))o.notes=g.notes}
+  else if(p.type==='year'){const g=yearGeo(p);for(const k of ['head','grid'])if(!hid.includes(k))o[k]=g[k]}
+  else if(p.type==='cover'){o.photo=photoBox(p);if(!hid.includes('banner')){const g=coverGeo(p);o.banner=[g.bx,g.by,g.bw,g.bh]}}
+  else if(p.type==='photo'){o.photo=photoBox(p);if(p.badge!=='none'){const g=badgeGeo(p);o.badge=[g.x,g.y,g.w,g.h]}}
+  }finally{CT=null}return o}
 
 /* ---------- stage ---------- */
-function drawStage(){if(!DS||$('#designer').hidden)return;const cv=$('#stage'),w=cv.clientWidth;if(!w)return;const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*dpr);
-  if(cv.width!==pw){cv.width=pw;cv.height=Math.round(pw*PH/PW)}const c=cv.getContext('2d');c.setTransform(pw/PW,0,0,pw/PW,0,0);cells=[];B=new Map();drawPage(c,cur(),true,true);
+function drawStage(){if(!DS||$('#designer').hidden)return;const cv=$('#stage'),w=cv.clientWidth;if(!w)return;const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(pw*PH/PW);
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const c=cv.getContext('2d');c.setTransform(pw/PW,0,0,pw/PW,0,0);cells=[];B=new Map();drawPage(c,cur(),true,true);BB=blocksOf(cur());
   c.save();c.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#1d3fbf';c.lineWidth=4;c.setLineDash([12,9]);
-  if(dsel.t==='el'){const b=B.get(dsel.id);if(b){c.strokeRect(b[0]-6,b[1]-6,b[2]+12,b[3]+12);c.setLineDash([]);c.fillStyle='#fff';c.fillRect(b[0]+b[2]-8,b[1]+b[3]-8,28,28);c.strokeRect(b[0]+b[2]-8,b[1]+b[3]-8,28,28)}}
-  else if(dsel.t==='day'){const k=cells.find(x=>x.ds===dsel.ds);if(k){rr(c,k.x+3,k.y+3,k.w-6,k.h-6,14);c.stroke()}}
-  else if(dsel.t==='photo'){const a=areas(cur())[0];if(a)c.strokeRect(a[0]+4,a[1]+4,a[2]-8,a[3]-8)}
-  c.restore();$('#pnum').textContent=`ទំព័រ ${kmd(pi+1)} / ${kmd(DS.pages.length)} · ${pageName(cur())}`}
+  const handle=b=>{c.strokeRect(b[0]-6,b[1]-6,b[2]+12,b[3]+12);c.setLineDash([]);c.fillStyle='#fff';c.fillRect(b[0]+b[2]-8,b[1]+b[3]-8,28,28);c.strokeRect(b[0]+b[2]-8,b[1]+b[3]-8,28,28)};
+  if(dsel.t==='el'){const b=B.get(dsel.id);if(b)handle(b)}
+  else if(dsel.t==='day'){const k=cells.find(x=>x.ds===dsel.ds);if(k){rr(c,k.x+3,k.y+3,k.w-6,k.h-6,Math.min(14,k.h/4));c.stroke()}}
+  else if(dsel.t==='blk'){const b=BB[dsel.k];if(b){if(dsel.k==='photo'&&dsel.pan){c.setLineDash([4,8]);c.strokeRect(b[0]+4,b[1]+4,b[2]-8,b[3]-8)}else handle(b)}}
+  c.restore();const [sw,sh]=sizeOf(DS.fmt);$('#pnum').textContent=`ទំព័រ ${kmd(pi+1)} / ${kmd(VP.length)} · ${pageName(cur())} · ${sw} × ${sh} cm`}
 let dirty=new Set(),thT=0;
-function dirtyAll(){if(!DS)return;DS.pages.forEach((_,i)=>dirty.add(i));schedThumbs()}
+function dirtyAll(){if(!DS)return;VP.forEach((_,i)=>dirty.add(i));schedThumbs()}
 function markDirty(i){dirty.add(i);schedThumbs()}
 function schedThumbs(){clearTimeout(thT);thT=setTimeout(drawThumbs,220)}
-function drawThumbs(){if(!DS||$('#designer').hidden)return;const cs=$('#pgrid').querySelectorAll('canvas');for(const i of dirty){const cv=cs[i];if(!cv)continue;const c=cv.getContext('2d');c.setTransform(cv.width/PW,0,0,cv.width/PW,0,0);drawPage(c,DS.pages[i],false,false)}dirty.clear()}
-function buildPgrid(){$('#pgrid').innerHTML=DS.pages.map((p,i)=>`<button class="pg" data-i="${i}" aria-current="${i===pi}"><canvas width="360" height="240"></canvas><span>${kmd(i+1)} · ${esc(pageName(p))}</span></button>`).join('');dirtyAll()}
+function drawThumbs(){if(!DS||$('#designer').hidden)return;const cs=$('#pgrid').querySelectorAll('canvas');for(const i of dirty){const cv=cs[i];if(!cv||!VP[i])continue;const c=cv.getContext('2d');c.setTransform(cv.width/PW,0,0,cv.width/PW,0,0);drawPage(c,VP[i],false,false)}dirty.clear()}
+function buildPgrid(){const th=Math.round(360*PH/PW);$('#pgrid').innerHTML=VP.map((p,i)=>`<button class="pg" data-i="${i}" aria-current="${i===pi}"><canvas width="360" height="${th}" style="aspect-ratio:${PW}/${PH}"></canvas><span>${kmd(i+1)} · ${esc(pageName(p))}${p.own?' · រចនាប័ទ្មផ្ទាល់':''}</span></button>`).join('');dirtyAll()}
 function markPg(){for(const b of $('#pgrid').children)b.setAttribute('aria-current',String(+b.dataset.i===pi))}
-function goPage(i){if(i<0||i>=DS.pages.length)return;pi=i;dsel={t:'page'};markPg();renderProps();drawStage()}
-function fontsReady(){const fs=new Set([DS.theme.font,DS.theme.tfont,'Moul','Kantumruy Pro']);for(const p of DS.pages)for(const e of p.els)if(e.t==='text')fs.add(e.font);
-  return Promise.all([...fs].flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 40px "${f}"`,'កខគ ២០២៧').catch(()=>{}))))}
+function goPage(i){if(i<0||i>=VP.length)return;pi=i;dsel={t:'page'};markPg();renderProps();drawStage()}
+function fontsReady(){const fs=new Set([DS.theme.font,DS.theme.tfont,'Moul','Kantumruy Pro']);for(const p of DS.pages){if(p.own&&p.st){fs.add(p.st.font);fs.add(p.st.tfont)}for(const e of p.els)if(e.t==='text')fs.add(e.font)}
+  return Promise.all([...fs].flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 40px "${f}"`,'កខគ ២០២៧ SUN').catch(()=>{}))))}
 const redrawFonts=()=>fontsReady().then(()=>{drawStage();dirtyAll()});
+function relayoutAll(){const keep=cur();relayout();const i=VP.indexOf(keep);if(i>=0)pi=i;buildPgrid()}
 
 /* ---------- persistence ---------- */
 function saveDesign(){try{localStorage.setItem(DKEY(dYear),JSON.stringify(DS))}catch(e){}clearTimeout(dT);dBusy=1;
   dT=setTimeout(()=>{dT=0;if(db){const snap=JSON.parse(JSON.stringify(DS)),y=dYear;q(()=>db.doc('designs/y'+y).set(snap)).then(()=>{if(!dT)dBusy=0})}else{pendDesign=true;dBusy=0}},800)}
+function selOk(){const p=cur();if(dsel.t==='el'&&!p.els.some(e=>e.id===dsel.id))dsel={t:'page'};if(dsel.t==='blk'&&!blocksOf(p)[dsel.k])dsel={t:'page'}}
 function subDesign(){if(typeof dUnsub==='function')dUnsub();dUnsub=null;if(!db||!DS)return;const y=dYear;
   dUnsub=db.doc('designs/y'+y).onSnapshot(s=>{if(y!==dYear||dBusy||drag||!s.exists)return;const nd=fixDesign(s.data(),y);if(JSON.stringify(nd)===JSON.stringify(DS))return;DS=nd;try{localStorage.setItem(DKEY(y),JSON.stringify(DS))}catch(e){}
-    if(dsel.t==='el'&&!cur().els.some(e=>e.id===dsel.id))dsel={t:'page'};dirtyAll();if(!$('#props').contains(document.activeElement))renderProps();redrawFonts()},()=>{})}
-function loadDesign(y){dYear=y;let d=null;try{d=JSON.parse(localStorage.getItem(DKEY(y))||'null')}catch(e){}DS=fixDesign(d,y);DU.length=0;DR.length=0;updUR();dsel={t:'page'};pi=Math.min(pi,DS.pages.length-1);
-  buildPgrid();renderProps();drawStage();redrawFonts();subDesign()}
+    relayoutAll();selOk();if(!$('#props').contains(document.activeElement))renderProps();drawStage();redrawFonts()},()=>{})}
+function loadDesign(y){dYear=y;let d=null;try{d=JSON.parse(localStorage.getItem(DKEY(y))||'null')}catch(e){}DS=fixDesign(d,y);DU.length=0;DR.length=0;updUR();dsel={t:'page'};
+  relayout();buildPgrid();renderProps();drawStage();redrawFonts();subDesign()}
 
 /* ---------- undo / edit ---------- */
 function updUR(){$('#d-undo').disabled=!DU.length;$('#d-redo').disabled=!DR.length}
 function pushDU(){DU.push(JSON.stringify(DS));if(DU.length>60)DU.shift();DR.length=0;updUR()}
-function afterRestore(){if(dsel.t==='el'&&!cur().els.some(e=>e.id===dsel.id))dsel={t:'page'};dirtyAll();renderProps();drawStage();saveDesign();updUR()}
+function afterRestore(){relayoutAll();selOk();renderProps();drawStage();saveDesign();updUR()}
 $('#d-undo').onclick=()=>{const s=DU.pop();if(!s)return;DR.push(JSON.stringify(DS));DS=fixDesign(JSON.parse(s),dYear);afterRestore()};
 $('#d-redo').onclick=()=>{const s=DR.pop();if(!s)return;DU.push(JSON.stringify(DS));DS=fixDesign(JSON.parse(s),dYear);afterRestore()};
-function tgt(r,create){const p=cur();if(r==='theme')return DS.theme;if(r==='page')return p;if(r==='img')return p.img;if(r==='el')return p.els.find(e=>e.id===dsel.id);
+/* style edits go to this page's own style when "this page only" is on */
+const tTheme=()=>{const p=cur();return p&&p.own&&p.st?p.st:DS.theme};
+function tgt(r,create){const p=cur();if(r==='theme')return tTheme();if(r==='fmt')return DS.fmt;if(r==='page')return p;if(r==='img')return p.img;if(r==='el')return p.els.find(e=>e.id===dsel.id);
   if(r==='day'){let o=DS.days[dsel.ds];if(!o&&create)o=DS.days[dsel.ds]={shape:'',fill:'',color:'',note:''};return o}}
 const getF=f=>{const [r,k]=f.split('.'),o=tgt(r);return o?o[k]:undefined};
-function changed(r,k){if(r==='theme'){dirtyAll();if(k==='font'||k==='tfont')redrawFonts()}else if(r==='day'){DS.pages.forEach((p,i)=>{if(p.type==='grid')markDirty(i)})}else markDirty(pi);
+function applyFmt(k){const oldPH=PH;DS.fmt=fixFmt(DS.fmt);const keep=cur();relayout();
+  if(PH!==oldPH){const r=PH/oldPH;for(const p of DS.pages){for(const e of p.els)e.y=Math.round(e.y*r);for(const b of Object.values(p.box||{})){b[1]=Math.round(b[1]*r);b[3]=Math.round(b[3]*r)}}}
+  const i=VP.indexOf(keep);if(i>=0)pi=i;else dsel={t:'page'};buildPgrid();if(k!=='cw'&&k!=='ch')renderProps();else{const n=$('#p-fsz');if(n)n.textContent=fmtInfo()}drawStage();saveDesign()}
+function changed(r,k){if(r==='fmt')return applyFmt(k);const p=cur();
+  if(r==='page'&&k==='lay'){p.box={};relayoutAll();renderProps()}
+  if(r==='page'&&k==='badge'&&p.box)delete p.box.badge;
+  if(r==='page'&&k==='m'){relayoutAll();renderProps()}
+  if(r==='theme'){dirtyAll();if(k==='font'||k==='tfont')redrawFonts()}else if(r==='day'){VP.forEach((q,i)=>{if(paperPg(q))markDirty(i)})}else markDirty(pi);
   if(r==='el'&&k==='font')redrawFonts();drawStage();saveDesign()}
-function setF(f,v,push){const [r,k]=f.split('.');if(push)pushDU();const o=tgt(r,true);if(!o)return;o[k]=v;
+function setF(f,v,push){const [r,k]=f.split('.');if(push)pushDU();const o=tgt(r,true);if(!o)return;if(r==='page'&&k==='m')v=clamp(v,0,11,0)|0;o[k]=v;
   if(r==='day'){if(k==='fill'&&v&&!o.shape)o.shape='circle';if(!o.shape&&!o.note&&!o.color&&!o.fill)delete DS.days[dsel.ds]}
   changed(r,k)}
 function mut(fn){pushDU();fn();markDirty(pi);drawStage();saveDesign()}
 const nid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+/* ---------- pages: add, copy, hide, move ---------- */
+const PCOPY=['box','hide','lay','frame','pr','own','st','badge'];
+function insertPage(np){DS.pages.push(np);relayout();pi=Math.max(0,VP.indexOf(np));dsel={t:'page'};buildPgrid();renderProps();drawStage();saveDesign()}
+function newPage(type,from){if(DS.pages.filter(p=>p.c).length>=60){toast('អាចបន្ថែមបានច្រើនបំផុត ៦០ ទំព័រ');return null}const at=cur(),m=at.m??0;
+  const p=from?JSON.parse(JSON.stringify(from)):mkPage('',type,m);p.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);p.c=true;p.off=false;p.after=at.id;
+  if(from)p.els=p.els.map(e=>({...e,id:nid()}));return p}
+function pageAct(act,v){const p=cur();
+  if(act==='addpg'){const np=newPage(v);if(np){pushDU();insertPage(np)}}
+  else if(act==='duppg'){const np=newPage(p.type,p);if(np){pushDU();insertPage(np);toast('បានចម្លងទំព័រ')}}
+  else if(act==='delpg'){if(VP.length<=1)return;pushDU();if(p.c){DS.pages.forEach(q=>{if(q.c&&q.after===p.id)q.after=p.after});DS.pages=DS.pages.filter(q=>q!==p)}else p.off=true;
+    relayout();dsel={t:'page'};buildPgrid();renderProps();drawStage();saveDesign();toast(p.c?'បានលុបទំព័រ':'បានលាក់ទំព័រ — បង្ហាញវិញបាននៅ “ទំហំ និងប្លង់ទំព័រ”','ត្រឡប់វិញ',()=>$('#d-undo').click())}
+  else if(act==='unhide'){const q=DS.pages.find(x=>x.id===v);if(q){pushDU();q.off=false;relayout();const i=VP.indexOf(q);if(i>=0)pi=i;dsel={t:'page'};buildPgrid();renderProps();drawStage();saveDesign()}}
+  else if(act==='mvpg'){const i=VP.indexOf(p),j=i+(+v);if(!p.c||j<0||j>=VP.length)return;pushDU();const arr=VP.filter(q=>q!==p);arr.splice(j,0,p);
+    DS.pages.forEach(q=>{if(q.c&&q!==p&&q.after===p.id)q.after=p.after});p.after=j?arr[j-1].id:'^';
+    const later=arr.slice(j+1).find(q=>q.c&&q.after===p.after);DS.pages=DS.pages.filter(q=>q!==p);if(later)DS.pages.splice(DS.pages.indexOf(later),0,p);else DS.pages.push(p);
+    relayout();pi=Math.max(0,VP.indexOf(p));buildPgrid();renderProps();drawStage();saveDesign()}
+  else if(act==='applyall'){pushDU();let n=0;for(const q of DS.pages)if(q!==p&&q.type===p.type){for(const k of PCOPY)if(k in p)q[k]=JSON.parse(JSON.stringify(p[k]));n++}
+    dirtyAll();drawStage();saveDesign();toast(`បានប្រើប្លង់ និងរចនាប័ទ្មនេះលើ ${kmd(n)} ទំព័រទៀត`,'ត្រឡប់វិញ',()=>$('#d-undo').click())}
+  else if(act==='resetlay'){pushDU();p.box={};p.hide=[];p.lay='';p.pr=null;if('frame' in p)p.frame=true;dsel={t:'page'};relayoutAll();renderProps();drawStage();saveDesign()}
+  else if(act==='scope'){pushDU();if(v==='page'){p.own=true;p.st=fixDT(JSON.parse(JSON.stringify(DS.theme)))}else{p.own=false;p.st=null}buildPgrid();renderProps();redrawFonts();saveDesign()}
+  else if(act==='bfit'){if(p.box&&p.box[dsel.k]){pushDU();delete p.box[dsel.k];markDirty(pi);drawStage();saveDesign()}}
+  else if(act==='bhide')hideBlock(dsel.k);
+  else if(act==='pmode'){dsel.pan=v==='pan';renderProps();drawStage()}}
+function hideBlock(k){const p=cur();pushDU();if(k==='photo'&&p.type==='grid')p.frame=false;else if(k==='badge')p.badge='none';else if(HIDEABLE.includes(k)&&!p.hide.includes(k))p.hide.push(k);else{DU.pop();updUR();return}
+  dsel={t:'page'};relayoutAll();renderProps();drawStage();saveDesign()}
 
 /* ---------- properties panel ---------- */
 const segH=(f,o)=>`<div class="seg">${o.map(([v,l])=>`<button type="button" data-set="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const rangeH=(f,l,a,b,s)=>`<label class="f">${l}<input type="range" data-f="${f}" min="${a}" max="${b}" step="${s}"></label>`;
 const swH=(f,cols)=>`<div class="sws">${cols.map(c=>`<button type="button" class="sw" data-set="${f}" data-v="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}<input type="color" data-f="${f}" aria-label="ជ្រើសពណ៌ផ្សេង"></div>`;
 const chkH=(f,l)=>`<label class="tog"><input type="checkbox" data-f="${f}"> ${l}</label>`;
+const optH=(f,l,o)=>`<div><p class="note">${l}</p>${segH(f,o)}</div>`;
+const actSeg=(a,o,on)=>`<div class="seg">${o.map(([v,l])=>`<button type="button" data-a="${a}" data-v="${v}" aria-pressed="${v===on}">${l}</button>`).join('')}</div>`;
 const fontOpts=FONTS.map(f=>`<option value="${f}">${f}</option>`).join('');
-function photoH(has,target){return `<div class="row"><button type="button" class="btn pri" data-a="pick" data-v="${target}">⬆ ${has?'ប្ដូររូបភាព':'ដាក់រូបភាព'}</button>${has?`<button type="button" class="btn" data-a="rmimg">លុបរូបភាព</button>`:''}</div>`+(has?rangeH('img.z','ពង្រីករូបភាព',1,3,.01)+'<p class="note">អូសលើរូបភាព ដើម្បីរៀបចំទីតាំង។</p>':'')}
-function themeH(){const T=DS.theme;return `<details class="thm"${dsel.t==='page'?' open':''}><summary>រចនាប័ទ្មទាំងមូល (គ្រប់ទំព័រ)</summary><div class="pgap">
-  <div class="row">${DTHEMES.map((t,i)=>`<button type="button" class="btn sm" data-a="preset" data-v="${i}"><i class="dot" style="--c:${t.primary}"></i><i class="dot" style="--c:${t.gold}"></i> ${t.n}</button>`).join('')}</div>
+const SEC={page:true,fmt:false,thm:true,cal:false};
+const secH=(k,t,body)=>`<details class="thm" data-sec="${k}"${SEC[k]?' open':''}><summary>${t}</summary><div class="pgap">${body}</div></details>`;
+function photoH(has,target){return `<div class="row"><button type="button" class="btn pri" data-a="pick" data-v="${target}">⬆ ${has?'ប្ដូររូបភាព':'ដាក់រូបភាព'}</button>${has?`<button type="button" class="btn" data-a="rmimg">លុបរូបភាព</button>`:''}</div>`+(has?rangeH('img.z','ពង្រីករូបភាព',1,3,.01):'')}
+const fmtInfo=()=>{const [w,h]=sizeOf(DS.fmt);return `${w} × ${h} cm · ${kmd(VP.length)} ទំព័រ`};
+function fmtH(){const f=DS.fmt;return secH('fmt','ទំហំ និងប្លង់ (គ្រប់ទំព័រ)',`
+  <label class="f">ទំហំក្រដាស<select data-f="fmt.size">${SIZES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></label>
+  ${f.size==='custom'?`<div class="cgrid"><label class="f">ទទឹង (cm)<input type="number" data-f="fmt.cw" min="8" max="60" step="0.1" inputmode="decimal"></label><label class="f">កម្ពស់ (cm)<input type="number" data-f="fmt.ch" min="8" max="60" step="0.1" inputmode="decimal"></label></div>`:''}
+  ${optH('fmt.layout','ទីតាំងរូបភាពលើទំព័រប្រតិទិន',[['auto','ស្វ័យប្រវត្តិ'],['side','ស្ដាំ'],['left','ឆ្វេង'],['top','ខាងលើ'],['full','គ្មានរូប']])}
+  ${optH('fmt.struct','ចំនួនទំព័រក្នុងមួយខែ',[['pair','២ ៖ រូបថត + ប្រតិទិន'],['single','១ ទំព័រ']])}
+  ${chkH('fmt.cover','មានទំព័រគម្រប')}${chkH('fmt.yearPg','មានទំព័រប្រតិទិនពេញឆ្នាំ (១២ ខែ)')}
+  ${HIDP.length?`<p class="note">ទំព័រដែលបានលាក់ — ចុចដើម្បីបង្ហាញវិញ</p><div class="row">${HIDP.map(q=>`<button type="button" class="btn sm" data-a="unhide" data-v="${esc(q.id)}">＋ ${esc(pageName(q))}</button>`).join('')}</div>`:''}
+  <p class="note" id="p-fsz">${fmtInfo()}</p>`)}
+const presetOn=t=>PKEYS.every(k=>tTheme()[k]===({...PDEF,...t})[k]);
+function themeH(){const p=cur(),T=tTheme();return secH('thm',`រចនាប័ទ្ម និងពណ៌ ${p.own?'(ទំព័រនេះ)':'(គ្រប់ទំព័រ)'}`,`
+  <div><p class="note">កែរចនាប័ទ្មសម្រាប់</p>${actSeg('scope',[['all','គ្រប់ទំព័រ'],['page','ទំព័រនេះតែប៉ុណ្ណោះ']],p.own?'page':'all')}</div>
+  <div class="pset">${DTHEMES.map((t,i)=>`<button type="button" class="btn sm" data-a="preset" data-v="${i}" aria-pressed="${presetOn(t)}"><i class="dot" style="--c:${t.primary}"></i><i class="dot" style="--c:${t.gold}"></i><i class="dot pap" style="--c:${t.paper}"></i> ${t.n}</button>`).join('')}</div>
   ${S.cfg.dthemes.length?`<p class="note">រចនាប័ទ្មរបស់ខ្ញុំ</p><div class="row">${S.cfg.dthemes.map(t=>`<span class="lk"><button type="button" class="btn sm" data-a="udt" data-v="${esc(t.id)}"><i class="dot" style="--c:${t.v.primary}"></i><i class="dot" style="--c:${t.v.gold}"></i> ${esc(t.name)}</button><button type="button" class="lkx" data-a="udtx" data-v="${esc(t.id)}" aria-label="លុប ${esc(t.name)}">×</button></span>`).join('')}</div>`:''}
   <div class="row"><input type="text" id="p-tname" maxlength="30" placeholder="ឈ្មោះរចនាប័ទ្មរបស់អ្នក" style="flex:1 1 140px;width:auto"><button type="button" class="btn pri sm" data-a="udtsave">＋ រក្សាទុករចនាប័ទ្មនេះ</button></div>
   <div class="cgrid"><label class="row"><input type="color" data-f="theme.primary"> ពណ៌ចម្បង</label><label class="row"><input type="color" data-f="theme.gold"> ពណ៌មាស</label><label class="row"><input type="color" data-f="theme.red"> ពណ៌ថ្ងៃបុណ្យ</label><label class="row"><input type="color" data-f="theme.paper"> ពណ៌ក្រដាស</label></div>
   <label class="f">អក្សរចំណងជើង<select data-f="theme.tfont">${fontOpts}</select></label>
   <label class="f">អក្សរទូទៅ<select data-f="theme.font">${fontOpts}</select></label>
-  <div><p class="note">លេខថ្ងៃ</p>${segH('theme.digits',[['la','123'],['km','១២៣']])}</div>
-  <div><p class="note">គ្រឿងតុបតែងជ្រុង</p>${segH('theme.orn',[['leaf','ស្លឹកឈើ'],['flower','ផ្កាឈូក'],['cute','គួរឱ្យស្រឡាញ់'],['none','គ្មាន']])}</div>
+  ${optH('theme.cover','គម្រប និងស្លាកឈ្មោះខែ',[['ribbon','បូមាស'],['pill','មូល'],['clean','ស្អាត'],['bar','របារ']])}
+  ${optH('theme.orn','គ្រឿងតុបតែង',[['leaf','ស្លឹកឈើ'],['flower','ផ្កាឈូក'],['cute','រង្វង់ទន់'],['frame','ស៊ុម'],['none','គ្មាន']])}
   <div class="pgap"><p class="note">រូបភាពផ្ទៃក្រោយទំព័រប្រតិទិន</p><div class="row"><button type="button" class="btn sm" data-a="pick" data-v="tbg">⬆ ${T.bgImg?'ប្ដូររូបភាព':'ដាក់រូបភាព'}</button>${T.bgImg?'<button type="button" class="btn sm" data-a="rmtbg">លុប</button>':''}</div>${T.bgImg?rangeH('theme.bgOp','ភាពច្បាស់នៃរូបផ្ទៃក្រោយ',.05,1,.01):''}</div>
-  <div class="pgap"><p class="note">ស៊ុមលើទំព័ររូបថត និងគម្រប (PNG ផ្ទៃថ្លា)</p><div class="row"><button type="button" class="btn sm" data-a="pick" data-v="tov">⬆ ${T.ovImg?'ប្ដូរស៊ុម':'ដាក់ស៊ុម'}</button>${T.ovImg?'<button type="button" class="btn sm" data-a="rmtov">លុប</button>':''}</div></div>
-  ${chkH('theme.lunar','បង្ហាញថ្ងៃចន្ទគតិក្រោមលេខ')}${chkH('theme.notes','បង្ហាញកំណត់ចំណាំថ្ងៃបុណ្យ')}</div></details>`}
-function renderProps(){const p=cur(),T=DS.theme;let h='';
+  <div class="pgap"><p class="note">ស៊ុមលើទំព័ររូបថត និងគម្រប (PNG ផ្ទៃថ្លា)</p><div class="row"><button type="button" class="btn sm" data-a="pick" data-v="tov">⬆ ${T.ovImg?'ប្ដូរស៊ុម':'ដាក់ស៊ុម'}</button>${T.ovImg?'<button type="button" class="btn sm" data-a="rmtov">លុប</button>':''}</div></div>`)}
+function calH(){return secH('cal',`ក្រឡាប្រតិទិន ${cur().own?'(ទំព័រនេះ)':'(គ្រប់ទំព័រ)'}`,`
+  ${optH('theme.cell','ក្រឡាថ្ងៃ',[['plain','ធម្មតា'],['bubble','ប្រអប់មូល'],['lines','បន្ទាត់'],['grid','ក្រឡា']])}
+  ${optH('theme.band','ជួរឈ្មោះថ្ងៃ',[['soft','ស្រាល'],['solid','ពណ៌ដិត'],['line','បន្ទាត់'],['none','គ្មាន']])}
+  ${optH('theme.wd','ឈ្មោះថ្ងៃ',[['long','អាទិត្យ'],['short','អា'],['en','SUN']])}
+  ${optH('theme.npos','ទីតាំងលេខថ្ងៃ',[['c','កណ្ដាល'],['tl','ជ្រុងលើឆ្វេង']])}
+  ${rangeH('theme.nscale','ទំហំលេខថ្ងៃ',.7,1.4,.01)}
+  ${optH('theme.ws','សប្ដាហ៍ចាប់ផ្ដើមពី',[['sun','អាទិត្យ'],['mon','ចន្ទ']])}
+  ${optH('theme.wkend','ថ្ងៃពណ៌ក្រហម',[['sun','អាទិត្យ'],['sunsat','សៅរ៍ និងអាទិត្យ'],['none','ថ្ងៃបុណ្យប៉ុណ្ណោះ']])}
+  ${optH('theme.digits','លេខថ្ងៃ',[['la','123'],['km','១២៣']])}
+  ${chkH('theme.lunar','បង្ហាញថ្ងៃចន្ទគតិក្រោមលេខ')}${chkH('theme.notes','បង្ហាញកំណត់ចំណាំថ្ងៃបុណ្យ')}${chkH('theme.en','បង្ហាញឈ្មោះខែជាអង់គ្លេស')}${chkH('theme.adj','បង្ហាញថ្ងៃខែមុន និងខែក្រោយ (ស្រាល)')}`)}
+/* show / hide blocks of this page, and page tools */
+function showH(p){const hid=p.hide||[],ck=(k,l,on)=>`<label class="tog"><input type="checkbox" data-blk="${k}"${on?' checked':''}> ${l}</label>`;
+  if(p.type==='grid')return `<p class="note">បង្ហាញលើទំព័រនេះ</p><div class="cgrid">${layoutOf(p)!=='full'||p.box.photo?ck('photo','រូបភាព',p.frame):''}${['head','year','grid','notes'].map(k=>ck(k,BLKN[k],!hid.includes(k))).join('')}</div>`;
+  if(p.type==='year')return `<p class="note">បង្ហាញលើទំព័រនេះ</p><div class="cgrid">${ck('head','ចំណងជើង',!hid.includes('head'))}${ck('grid','ប្រតិទិន ១២ ខែ',!hid.includes('grid'))}</div>`;
+  if(p.type==='cover')return ck('banner','ផ្ទាំងចំណងជើង',!hid.includes('banner'));return ''}
+function toolsH(p){const tp=p.type==='grid'||p.type==='photo';return secH('page','ទំព័រ',`
+  ${p.type==='grid'?optH('page.lay','ប្លង់ទំព័រនេះ',[['','ដូចគ្រប់ទំព័រ'],['side','រូបស្ដាំ'],['left','រូបឆ្វេង'],['top','រូបលើ'],['full','គ្មានរូប']]):''}
+  ${showH(p)}
+  ${p.c&&tp?`<label class="f">ខែ<select data-f="page.m">${SM.map((s,i)=>`<option value="${i}">${s}</option>`).join('')}</select></label>`:''}
+  <div class="row">${tp?'<button type="button" class="btn sm" data-a="applyall">ប្រើប្លង់ និងរចនាប័ទ្មនេះគ្រប់ខែ</button>':''}<button type="button" class="btn sm" data-a="resetlay">កំណត់ប្លង់ឡើងវិញ</button></div>
+  <p class="note">បន្ថែមទំព័របន្ទាប់ពីទំព័រនេះ</p>
+  <div class="row"><button type="button" class="btn sm" data-a="addpg" data-v="free">＋ ទំព័រទទេ</button><button type="button" class="btn sm" data-a="addpg" data-v="photo">＋ ទំព័ររូបថត</button><button type="button" class="btn sm" data-a="addpg" data-v="grid">＋ ទំព័រប្រតិទិន</button></div>
+  <div class="row">${p.type==='grid'||p.type==='photo'||p.type==='free'?'<button type="button" class="btn sm" data-a="duppg">ចម្លងទំព័រនេះ</button>':''}${p.c?'<button type="button" class="btn sm" data-a="mvpg" data-v="-1">‹ ទៅមុខ</button><button type="button" class="btn sm" data-a="mvpg" data-v="1">ទៅក្រោយ ›</button>':''}${VP.length>1?`<button type="button" class="btn sm dng" data-a="delpg">${p.c?'លុបទំព័រនេះ':'លាក់ទំព័រនេះ'}</button>`:''}</div>`)}
+const MOVEH='<p class="note">អូសដើម្បីផ្លាស់ទី · អូសការ៉េនៅជ្រុង ដើម្បីប្ដូរទំហំ · ព្រួញ ដើម្បីរំកិលបន្តិច · Delete ដើម្បីលាក់</p>';
+function blkH(p,k){let h=`<h3>${BLKN[k]}</h3>`;
+  if(k==='photo'){h+=photoH(!!p.img,'page')+`<div><p class="note">ពេលអូស</p>${actSeg('pmode',[['move','ផ្លាស់ទី និងប្ដូរទំហំស៊ុម'],['pan','រៀបរូបក្នុងស៊ុម']],dsel.pan?'pan':'move')}</div>`+rangeH('page.pr','ជ្រុងមូល',0,300,1)}
+  else if(k==='banner')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40"></label><label class="f">ឆ្នាំ ឬពាក្យរង<input type="text" data-f="page.sub" maxlength="40" placeholder="${kmd(DS.year)}"></label>`;
+  else if(k==='badge')h+=`<label class="f">អត្ថបទលើស្លាក<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label><div><p class="note">ដាក់នៅជ្រុង</p>${segH('page.badge',[['bl','ក្រោមឆ្វេង'],['br','ក្រោមស្ដាំ'],['tl','លើឆ្វេង'],['tr','លើស្ដាំ']])}</div>`;
+  else if(k==='head')h+=p.type==='year'?`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40" placeholder="ប្រតិទិនឆ្នាំ ${esc(dk(DS.year))}"></label>`:`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label>`;
+  else if(k==='notes')h+=`<label class="f">កំណត់ចំណាំបន្ថែម (មួយបន្ទាត់ម្ដង)<textarea data-f="page.extra" rows="2"></textarea></label>`;
+  else if(k==='grid')h+='<p class="note">ចុចលើថ្ងៃណាមួយ ដើម្បីដាក់បេះដូង រង្វង់ ពណ៌ ឬកំណត់ចំណាំ។ ប្ដូររចនាប័ទ្មក្រឡានៅ “ក្រឡាប្រតិទិន” ខាងក្រោម។</p>';
+  const canHide=HIDEABLE.includes(k)||k==='badge'||(k==='photo'&&p.type==='grid');
+  return h+`<div class="row"><button type="button" class="btn sm" data-a="bfit">ដាក់ទីតាំងដើមវិញ</button>${canHide?'<button type="button" class="btn sm" data-a="bhide">លាក់</button>':''}${p.type==='grid'||p.type==='photo'?'<button type="button" class="btn sm" data-a="applyall">ប្រើប្លង់នេះគ្រប់ខែ</button>':''}</div>`+(k==='photo'&&dsel.pan?'<p class="note">អូសលើរូបភាព ដើម្បីរៀបទីតាំងរូបក្នុងស៊ុម។</p>':MOVEH)}
+function renderProps(){const p=cur(),T=thOf(p);let h='';
   if(dsel.t==='el'){const e=p.els.find(x=>x.id===dsel.id);if(!e){dsel={t:'page'};return renderProps()}
     h+=`<h3>${e.t==='text'?'អត្ថបទ':e.t==='img'?'រូបភាព':'រូបរាង'}</h3>`;
     if(e.t==='text')h+=`<label class="f">អត្ថបទ<textarea data-f="el.text" rows="3" id="p-text"></textarea></label><label class="f">ពុម្ពអក្សរ<select data-f="el.font">${fontOpts}</select></label>`+rangeH('el.size','ទំហំ',14,260,1)+`<div><p class="note">ពណ៌</p>${swH('el.color',['#ffffff','#222222',T.primary,T.gold,T.red])}</div><div><p class="note">តម្រឹម</p>${segH('el.align',[['left','ឆ្វេង'],['center','កណ្ដាល'],['right','ស្ដាំ']])}</div>${chkH('el.bold','អក្សរដិត')}${chkH('el.shadow','ស្រមោល')}`;
@@ -957,82 +1195,100 @@ function renderProps(){const p=cur(),T=DS.theme;let h='';
     <div><p class="note">ពណ៌លេខ</p>${segH('day.color',[['','ស្វ័យប្រវត្តិ'],['#ffffff','ស'],['#222222','ខ្មៅ'],[T.red,'ក្រហម']])}</div>
     <label class="f">កំណត់ចំណាំ (បង្ហាញខាងក្រោមប្រតិទិន)<input type="text" data-f="day.note" maxlength="80" placeholder="ឧ. ខួបអាពាហ៍ពិពាហ៍"></label>
     <div class="row"><button type="button" class="btn" data-a="clearday">លុបការរចនាថ្ងៃនេះ</button></div>`}
-  else{h+=`<h3>${esc(pageName(p))}</h3>`;
+  else if(dsel.t==='blk')h+=blkH(p,dsel.k);
+  else{h+=`<h3>${esc(pageName(p))}</h3><p class="note">ចុចលើផ្នែកណាមួយនៃទំព័រ (រូបភាព ចំណងជើង ឆ្នាំ ក្រឡាប្រតិទិន កំណត់ចំណាំ) ដើម្បីផ្លាស់ទី ប្ដូរទំហំ ឬលាក់វា។</p>`;
     if(p.type==='cover')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40"></label><label class="f">ឆ្នាំ ឬពាក្យរង<input type="text" data-f="page.sub" maxlength="40" placeholder="${kmd(DS.year)}"></label>`+photoH(!!p.img,'page');
+    else if(p.type==='year')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40" placeholder="ប្រតិទិនឆ្នាំ ${esc(dk(DS.year))}"></label>`;
     else if(p.type==='photo')h+=photoH(!!p.img,'page')+`<div><p class="note">ស្លាកឈ្មោះខែ</p>${segH('page.badge',[['bl','ក្រោមឆ្វេង'],['br','ក្រោមស្ដាំ'],['tl','លើឆ្វេង'],['tr','លើស្ដាំ'],['none','លាក់']])}</div><label class="f">អត្ថបទលើស្លាក<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label>`;
-    else h+=chkH('page.frame','បង្ហាញរូបភាពនៅខាងស្ដាំ')+(p.frame?photoH(!!p.img,'page'):'')+`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label><label class="f">កំណត់ចំណាំបន្ថែម (មួយបន្ទាត់ម្ដង)<textarea data-f="page.extra" rows="2"></textarea></label><p class="note">ចុចលើថ្ងៃណាមួយ ដើម្បីដាក់បេះដូង រង្វង់ ពណ៌ ឬកំណត់ចំណាំ។</p><div class="pgap canv"><p class="note"><b>សម្រាប់ Canva</b> — ក្រឡាប្រតិទិនផ្ទៃថ្លា អាចដាក់លើគំរូ Canva របស់អ្នក ហើយអត្ថបទអាចបិទភ្ជាប់ ដើម្បីកែបាន។</p><div class="row">${downloads?'<button type="button" class="btn" data-a="layerpng">⬇ ក្រឡាប្រតិទិនថ្លា PNG</button>':''}<button type="button" class="btn" data-a="copytext">ចម្លងអត្ថបទខែនេះ</button></div></div>`;}
-  if(dsel.t==='photo')h=`<h3>រូបភាព</h3>`+photoH(!!p.img,'page');
-  h+=themeH();
+    else if(p.type==='free')h+='<p class="note">ទំព័រទទេ — បន្ថែមអត្ថបទ រូបភាព ឬរូបរាង ពីរបារខាងលើ។</p>';
+    else h+=(p.frame&&layoutOf(p)!=='full'?photoH(!!p.img,'page'):'')+`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label><label class="f">កំណត់ចំណាំបន្ថែម (មួយបន្ទាត់ម្ដង)<textarea data-f="page.extra" rows="2"></textarea></label><div class="pgap canv"><p class="note"><b>សម្រាប់ Canva</b> — ក្រឡាប្រតិទិនផ្ទៃថ្លា អាចដាក់លើគំរូ Canva របស់អ្នក ហើយអត្ថបទអាចបិទភ្ជាប់ ដើម្បីកែបាន។</p><div class="row">${downloads?'<button type="button" class="btn" data-a="layerpng">⬇ ក្រឡាប្រតិទិនថ្លា PNG</button>':''}<button type="button" class="btn" data-a="copytext">ចម្លងអត្ថបទខែនេះ</button></div></div>`;}
+  h+=toolsH(p)+themeH()+(paperPg(p)&&p.type!=='free'?calH():'')+fmtH();
   const P=$('#props');P.innerHTML=h;
-  for(const el of P.querySelectorAll('[data-f]')){const v=getF(el.dataset.f);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='color')el.value=isCol(v)?v:'#000000';else el.value=v??''}
+  for(const el of P.querySelectorAll('[data-f]')){const v=getF(el.dataset.f);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='color')el.value=isCol(v)?v:'#000000';else el.value=v??(el.type==='range'&&el.dataset.f==='page.pr'?(p.type==='grid'?34:0):'')}
   syncPressed()}
 function syncPressed(){for(const b of $('#props').querySelectorAll('[data-set]'))b.setAttribute('aria-pressed',String((getF(b.dataset.set)??'')===b.dataset.v))}
 let editing=false;
-$('#props').addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f)return;const v=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;const first=!editing;editing=true;setF(f,v,first);
-  if(t.type==='checkbox'&&f==='page.frame'){editing=false;renderProps()}if(t.type==='color')syncPressed()});
-$('#props').addEventListener('change',e=>{editing=false;if(e.target.type==='checkbox')editing=false});
+$('#props').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sec)SEC[d.dataset.sec]=d.open},true);
+$('#props').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.blk){const p=cur(),k=t.dataset.blk;pushDU();if(k==='photo')p.frame=t.checked;else{p.hide=p.hide.filter(x=>x!==k);if(!t.checked)p.hide.push(k)}if(dsel.t==='blk'&&dsel.k===k)dsel={t:'page'};relayoutAll();drawStage();saveDesign();return}
+  const f=t.dataset.f;if(!f)return;const v=t.type==='checkbox'?t.checked:t.type==='range'||t.type==='number'?+t.value:t.value;if(t.type==='number'&&!(v>0))return;const first=!editing;editing=true;setF(f,v,first);
+  if(t.type==='color')syncPressed()});
+$('#props').addEventListener('change',e=>{editing=false});
 $('#props').addEventListener('focusout',()=>{editing=false});
-$('#props').addEventListener('click',e=>{const s=e.target.closest('[data-set]');if(s){setF(s.dataset.set,s.dataset.v,true);if(s.dataset.set==='day.fill'||s.dataset.set==='day.shape'){renderProps()}else syncPressed();return}
+$('#props').addEventListener('click',e=>{const s=e.target.closest('[data-set]');if(s){const f=s.dataset.set;setF(f,s.dataset.v,true);if(f==='day.fill'||f==='day.shape'||f.startsWith('fmt.')||f==='page.lay'){renderProps()}else syncPressed();if(f.startsWith('theme.'))markPresets();return}
   const a=e.target.closest('[data-a]');if(!a)return;const p=cur(),act=a.dataset.a;
+  if(['addpg','duppg','delpg','unhide','mvpg','applyall','resetlay','scope','bfit','bhide','pmode'].includes(act))return pageAct(act,a.dataset.v);
   if(act==='pick'){pick={kind:a.dataset.v,id:dsel.id};$('#d-file').click()}
   else if(act==='rmimg')mut(()=>{p.img=null}),renderProps();
-  else if(act==='preset'){const t=DTHEMES[+a.dataset.v];pushDU();Object.assign(DS.theme,{primary:t.primary,gold:t.gold,red:t.red,paper:t.paper});if(t.orn){DS.theme.orn=t.orn;DS.theme.tfont=t.tfont}else{if(DS.theme.orn==='cute'){DS.theme.orn='leaf';DS.theme.tfont='Moul'}}changed('theme','tfont');renderProps()}
+  else if(act==='preset'){const t={...PDEF,...DTHEMES[+a.dataset.v]},T=tTheme();pushDU();for(const k of PKEYS)T[k]=t[k];changed('theme','tfont');renderProps()}
   else if(act==='copytext'){const t=notesText(p);navigator.clipboard.writeText(t).then(()=>toast('បានចម្លង — បិទភ្ជាប់ក្នុង Canva ជាអត្ថបទដែលកែបាន'),()=>{const ta=document.createElement('textarea');ta.value=t;ta.rows=6;a.closest('.canv').appendChild(ta);ta.select();toast('ចម្លងអត្ថបទក្នុងប្រអប់')})}
   else if(act==='layerpng'){(async()=>{a.disabled=true;try{const cv=await renderLayer(p,'table',3);await downloads.save({filename:`khmer-calendar-${dYear}-${String(p.m+1).padStart(2,'0')}-grid.png`,data:await toBlobP(cv,'image/png')})}catch(x){dlErr(x)}a.disabled=false})()}
-  else if(act==='udt'){const t=S.cfg.dthemes.find(x=>x.id===a.dataset.v);if(t){pushDU();Object.assign(DS.theme,JSON.parse(JSON.stringify(t.v)));changed('theme','tfont');renderProps()}}
+  else if(act==='udt'){const t=S.cfg.dthemes.find(x=>x.id===a.dataset.v);if(t){pushDU();Object.assign(tTheme(),fixDT(JSON.parse(JSON.stringify(t.v))));changed('theme','tfont');renderProps()}}
   else if(act==='udtx'){if(!a.dataset.ok){a.dataset.ok=1;a.textContent='លុប?';setTimeout(()=>{if(a.isConnected){delete a.dataset.ok;a.textContent='×'}},3500);return}S.cfg.dthemes=S.cfg.dthemes.filter(x=>x.id!==a.dataset.v);saveCfg();renderProps()}
-  else if(act==='udtsave'){const name=($('#p-tname').value||'').trim()||`រចនាប័ទ្មទី${kmd(S.cfg.dthemes.length+1)}`,v=fixDT(DS.theme),ex=S.cfg.dthemes.find(t=>t.name===name);
+  else if(act==='udtsave'){const name=($('#p-tname').value||'').trim()||`រចនាប័ទ្មទី${kmd(S.cfg.dthemes.length+1)}`,v=fixDT(tTheme()),ex=S.cfg.dthemes.find(t=>t.name===name);
     if(!ex&&S.cfg.dthemes.length>=30){toast('អាចរក្សាទុកបានច្រើនបំផុត ៣០ រចនាប័ទ្ម');return}
     S.cfg.dthemes=ex?S.cfg.dthemes.map(t=>t===ex?{...t,v}:t):[...S.cfg.dthemes,{id:'d'+Date.now().toString(36),name,v}];saveCfg();renderProps();toast(ex?`បានធ្វើបច្ចុប្បន្នភាព “${name}”`:`បានរក្សាទុក “${name}” — ប្រើបានគ្រប់ឆ្នាំ`)}
-  else if(act==='rmtbg'||act==='rmtov'){pushDU();DS.theme[act==='rmtbg'?'bgImg':'ovImg']=null;changed('theme','');renderProps()}
+  else if(act==='rmtbg'||act==='rmtov'){pushDU();tTheme()[act==='rmtbg'?'bgImg':'ovImg']=null;changed('theme','');renderProps()}
   else if(act==='clearday'){pushDU();delete DS.days[dsel.ds];changed('day','');renderProps()}
   else{const i=p.els.findIndex(x=>x.id===dsel.id);if(i<0)return;
     if(act==='del'){mut(()=>p.els.splice(i,1));dsel={t:'page'};renderProps()}
     else if(act==='dup'){const c={...p.els[i],id:nid(),x:p.els[i].x+30,y:p.els[i].y+30};mut(()=>p.els.push(c));dsel={t:'el',id:c.id};renderProps();drawStage()}
     else if(act==='front')mut(()=>p.els.push(p.els.splice(i,1)[0]));
     else if(act==='back')mut(()=>p.els.unshift(p.els.splice(i,1)[0]))}});
+function markPresets(){for(const b of $('#props').querySelectorAll('[data-a="preset"]'))b.setAttribute('aria-pressed',String(presetOn(DTHEMES[+b.dataset.v])))}
 
 /* ---------- adding things ---------- */
 let pick=null;
 function addEl(e){mut(()=>cur().els.push(e));dsel={t:'el',id:e.id};renderProps();drawStage()}
-$('#d-text').onclick=()=>{const p=cur(),onPhoto=p.type!=='grid';addEl({id:nid(),t:'text',x:PW/2-200,y:PH/2-60,text:'អត្ថបទរបស់អ្នក',size:64,color:onPhoto?'#ffffff':DS.theme.primary,font:DS.theme.font,bold:true,align:'center',shadow:onPhoto});setTimeout(()=>{const t=$('#p-text');if(t){t.focus();t.select()}},30)};
+$('#d-text').onclick=()=>{const p=cur(),onPhoto=!paperPg(p);addEl({id:nid(),t:'text',x:PW/2-200,y:PH/2-60,text:'អត្ថបទរបស់អ្នក',size:Math.round(64*Uu),color:onPhoto?'#ffffff':thOf(p).primary,font:thOf(p).font,bold:true,align:'center',shadow:onPhoto});setTimeout(()=>{const t=$('#p-text');if(t){t.focus();t.select()}},30)};
 $('#d-img').onclick=()=>{pick={kind:'new'};$('#d-file').click()};
-$('#d-shapes').onclick=e=>{const b=e.target.closest('[data-s]');if(b)addEl({id:nid(),t:'shape',shape:b.dataset.s,x:PW/2-80,y:PH/2-80,w:160,h:160,fill:DS.theme.red,op:1})};
+$('#d-shapes').onclick=e=>{const b=e.target.closest('[data-s]');if(b)addEl({id:nid(),t:'shape',shape:b.dataset.s,x:PW/2-80,y:PH/2-80,w:160,h:160,fill:thOf(cur()).red,op:1})};
 $('#d-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';const pk=pick;pick=null;if(!f||!pk)return;if(!/^image\//.test(f.type)){toast('សូមជ្រើសរើសឯកសាររូបភាព');return}
   $('#d-st').textContent='កំពុងផ្ទុករូបភាព…';
   try{const ref=await putImage(f);const o=await imgOf(ref).p;$('#d-st').textContent='';const p=cur();
-    if(pk.kind==='page'){mut(()=>{p.img={...ref,z:1,ox:0,oy:0}});if(dsel.t!=='photo')dsel={t:'photo'}}
-    else if(pk.kind==='tbg'||pk.kind==='tov'){pushDU();DS.theme[pk.kind==='tbg'?'bgImg':'ovImg']={...ref,z:1,ox:0,oy:0};changed('theme','')}
+    if(pk.kind==='page'){mut(()=>{p.img={...ref,z:1,ox:0,oy:0};if(p.type==='grid')p.frame=true});dsel={t:'blk',k:'photo',pan:fullBox(photoBox(p))&&p.type!=='grid'}}
+    else if(pk.kind==='tbg'||pk.kind==='tov'){pushDU();tTheme()[pk.kind==='tbg'?'bgImg':'ovImg']={...ref,z:1,ox:0,oy:0};changed('theme','')}
     else if(pk.kind==='el'){const el=p.els.find(x=>x.id===pk.id);if(el)mut(()=>{el.k=ref.k;el.ref=ref.id;if(o.ready)el.h=Math.round(el.w*o.el.naturalHeight/o.el.naturalWidth)})}
     else{const ar=o.ready?o.el.naturalHeight/o.el.naturalWidth:.75,w=ar>1?360:460;addEl({id:nid(),t:'img',k:ref.k,ref:ref.id,x:PW/2-w/2,y:PH/2-w*ar/2,w,h:Math.round(w*ar),r:24,bw:0,bc:'#ffffff',op:1})}
     renderProps();drawStage()}
   catch(x){$('#d-st').textContent='';toast(x&&x.code==='unsupported_type'&&x.message?x.message:/quota/i.test(String(x&&x.name))?'រូបភាពធំពេក សម្រាប់រក្សាទុកក្នុងកម្មវិធីរុករក':'ផ្ទុករូបភាពមិនបាន សូមព្យាយាមម្ដងទៀត')}};
 
-/* ---------- pointer editing on the page ---------- */
+/* ---------- pointer editing on the page: elements, blocks, days ---------- */
 let drag=null;
 const pt=e=>{const r=$('#stage').getBoundingClientRect();return [(e.clientX-r.left)/r.width*PW,(e.clientY-r.top)/r.height*PH]};
 const inR=(x,y,b,pad=0)=>x>=b[0]-pad&&x<=b[0]+b[2]+pad&&y>=b[1]-pad&&y<=b[1]+b[3]+pad;
+const onHandle=(x,y,b)=>Math.abs(x-(b[0]+b[2]+6))<30&&Math.abs(y-(b[1]+b[3]+6))<30;
+const BORD=['badge','banner','notes','year','head','grid','photo'],LOCK=new Set(['year','banner','badge']);
+const blkHit=(x,y)=>BORD.find(k=>BB[k]&&inR(x,y,BB[k]))||null;
+const dayAt=(x,y)=>cells.find(c=>inR(x,y,[c.x,c.y,c.w,c.h]));
+function grabBlk(k,x,y,p){if(k==='photo'&&dsel.pan){if(p.img)return {k:'pan',a:BB.photo,lx:x,ly:y,moved:false};return null}return {k:'bmv',key:k,o:[...BB[k]],x0:x,y0:y,moved:false}}
+let lastEmpty=false;
 $('#stage').addEventListener('pointerdown',e=>{const [x,y]=pt(e),p=cur();let emptyPhoto=false;
-  if(dsel.t==='el'){const b=B.get(dsel.id),el=p.els.find(q=>q.id===dsel.id);if(b&&el&&Math.abs(x-(b[0]+b[2]+6))<30&&Math.abs(y-(b[1]+b[3]+6))<30){drag={k:'rs',el,b,x0:x,y0:y,o:{...el},moved:false};$('#stage').setPointerCapture(e.pointerId);return}}
+  if(dsel.t==='el'){const b=B.get(dsel.id),el=p.els.find(q=>q.id===dsel.id);if(b&&el&&onHandle(x,y,b)){drag={k:'rs',el,b,x0:x,y0:y,o:{...el},moved:false};$('#stage').setPointerCapture(e.pointerId);return}}
+  if(dsel.t==='blk'&&BB[dsel.k]&&!(dsel.k==='photo'&&dsel.pan)&&onHandle(x,y,BB[dsel.k])){drag={k:'brs',key:dsel.k,o:[...BB[dsel.k]],x0:x,y0:y,moved:false};$('#stage').setPointerCapture(e.pointerId);return}
   const hit=[...p.els].reverse().find(q=>{const b=B.get(q.id);return b&&inR(x,y,b,6)});
   if(hit){dsel={t:'el',id:hit.id};drag={k:'mv',el:hit,x0:x,y0:y,o:{...hit},moved:false}}
-  else{const k=cells.find(c=>inR(x,y,[c.x,c.y,c.w,c.h]));
-    if(k)dsel={t:'day',ds:k.ds};
-    else{const a=areas(p).find(a=>inR(x,y,a));if(a){dsel={t:'photo'};if(p.img)drag={k:'pan',a,lx:x,ly:y,moved:false};else emptyPhoto=true}else dsel={t:'page'}}}
+  else if(dsel.t==='blk'&&BB[dsel.k]&&inR(x,y,BB[dsel.k])){drag=grabBlk(dsel.k,x,y,p);if(dsel.k==='photo'&&!p.img)emptyPhoto=true}
+  else{const d=dayAt(x,y);if(d)dsel={t:'day',ds:d.ds};
+    else{const k=blkHit(x,y);if(k){dsel={t:'blk',k,pan:k==='photo'&&fullBox(BB.photo)&&p.type!=='grid'};drag=grabBlk(k,x,y,p);if(k==='photo'&&!p.img)emptyPhoto=true}else dsel={t:'page'}}}
   if(drag)$('#stage').setPointerCapture(e.pointerId);
   renderProps();drawStage();lastEmpty=emptyPhoto});
-let lastEmpty=false;
 $('#stage').addEventListener('click',()=>{if(lastEmpty){lastEmpty=false;pick={kind:'page'};$('#d-file').click()}});
-$('#stage').addEventListener('dblclick',()=>{const t=$('#p-text');if(t){t.focus();t.select()}});
-$('#stage').addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=pt(e);
-  if(!drag.moved){if(Math.hypot(x-(drag.x0??drag.lx),y-(drag.y0??drag.ly))<3)return;drag.moved=true;pushDU();dBusy=1}
+$('#stage').addEventListener('dblclick',()=>{if(dsel.t==='blk'&&dsel.k==='photo'){dsel.pan=!dsel.pan;renderProps();drawStage();return}const t=$('#p-text');if(t){t.focus();t.select()}});
+const setBox=(p,k,b)=>{p.box=p.box||{};p.box[k]=b.map(Math.round)};
+$('#stage').addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=pt(e),p=cur();
+  if(!drag.moved){if(Math.hypot(x-(drag.x0??drag.lx),y-(drag.y0??drag.ly))<4)return;drag.moved=true;lastEmpty=false;pushDU();dBusy=1}
   const el=drag.el,o=drag.o;
   if(drag.k==='mv'){el.x=Math.round(o.x+x-drag.x0);el.y=Math.round(o.y+y-drag.y0)}
   else if(drag.k==='rs'){const dx=x-drag.x0;if(el.t==='text')el.size=Math.round(clamp(o.size*(1+dx/Math.max(40,drag.b[2])),10,300,o.size));
-    else{el.w=Math.round(clamp(o.w+dx,30,PW*2,o.w));el.h=el.t==='img'?Math.round(el.w*o.h/o.w):Math.round(clamp(o.h+(y-drag.y0),30,PH*2,o.h))}}
-  else if(drag.k==='pan'){const im=cur().img,I=imgOf(im);if(I.ready){const [,,w,h]=drag.a,g=geom(I.el,im,w,h);if(g.dw>w+1)im.ox=clamp(im.ox+2*(x-drag.lx)/(w-g.dw),-1,1,0);if(g.dh>h+1)im.oy=clamp(im.oy+2*(y-drag.ly)/(h-g.dh),-1,1,0)}drag.lx=x;drag.ly=y}
+    else{el.w=Math.round(clamp(o.w+dx,30,6000,o.w));el.h=el.t==='img'?Math.round(el.w*o.h/o.w):Math.round(clamp(o.h+(y-drag.y0),30,8000,o.h))}}
+  else if(drag.k==='bmv'){let nx=o[0]+x-drag.x0,ny=o[1]+y-drag.y0;if(Math.abs(nx+o[2]/2-PW/2)<10)nx=PW/2-o[2]/2;setBox(p,drag.key,[nx,ny,o[2],o[3]])}
+  else if(drag.k==='brs'){const w=Math.max(60,o[2]+x-drag.x0),h=LOCK.has(drag.key)?o[3]*w/o[2]:Math.max(40,o[3]+y-drag.y0);setBox(p,drag.key,[o[0],o[1],w,h])}
+  else if(drag.k==='pan'){const im=p.img,I=imgOf(im);if(I.ready){const [,,w,h]=drag.a,g=geom(I.el,im,w,h);if(g.dw>w+1)im.ox=clamp(im.ox+2*(x-drag.lx)/(w-g.dw),-1,1,0);if(g.dh>h+1)im.oy=clamp(im.oy+2*(y-drag.ly)/(h-g.dh),-1,1,0)}drag.lx=x;drag.ly=y}
   drawStage()});
-const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m){markDirty(pi);saveDesign();if(dsel.t==='el')renderProps()}};
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;
+  if(d.moved){markDirty(pi);saveDesign();if(dsel.t==='el'||dsel.t==='blk')renderProps()}
+  else if(d.k==='bmv'){const k=dayAt(d.x0,d.y0);if(k&&d.key==='grid'){dsel={t:'day',ds:k.ds};renderProps();drawStage()}}};
 $('#stage').addEventListener('pointerup',endDrag);$('#stage').addEventListener('pointercancel',endDrag);
 {const ro=new ResizeObserver(()=>drawStage());ro.observe($('#stage'))}
 document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{drawStage();dirtyAll()});
@@ -1041,20 +1297,24 @@ $('#pprev').onclick=()=>goPage(pi-1);$('#pnext').onclick=()=>goPage(pi+1);
 {const sel=$('#d-year'),y0=new Date().getFullYear();for(let y=y0-1;y<=y0+4;y++)sel.add(new Option(kmd(y),y));sel.onchange=()=>loadDesign(+sel.value)}
 document.addEventListener('keydown',e=>{if($('#designer').hidden||!$('#scrim').hidden)return;const inField=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();(e.shiftKey?$('#d-redo'):$('#d-undo')).click();return}
-  if(inField||dsel.t!=='el')return;const p=cur(),el=p.els.find(x=>x.id===dsel.id);if(!el)return;
+  if(inField)return;const p=cur(),s=e.shiftKey?20:4,dx={ArrowLeft:-s,ArrowRight:s}[e.key]||0,dy={ArrowUp:-s,ArrowDown:s}[e.key]||0;
+  if(dsel.t==='blk'&&BB[dsel.k]){if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();hideBlock(dsel.k)}
+    else if(dx||dy){e.preventDefault();const b=BB[dsel.k];mut(()=>setBox(p,dsel.k,[b[0]+dx,b[1]+dy,b[2],b[3]]))}return}
+  if(dsel.t!=='el')return;const el=p.els.find(x=>x.id===dsel.id);if(!el)return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();mut(()=>p.els.splice(p.els.indexOf(el),1));dsel={t:'page'};renderProps();drawStage()}
-  else if(e.key.startsWith('Arrow')){e.preventDefault();const s=e.shiftKey?20:4;mut(()=>{if(e.key==='ArrowLeft')el.x-=s;if(e.key==='ArrowRight')el.x+=s;if(e.key==='ArrowUp')el.y-=s;if(e.key==='ArrowDown')el.y+=s})}});
+  else if(dx||dy){e.preventDefault();mut(()=>{el.x+=dx;el.y+=dy})}});
 
 /* ---------- export ---------- */
-async function renderFull(p,scale){await Promise.all(refsOf(p).map(r=>imgOf(r).p));await fontsReady();const cv=document.createElement('canvas');cv.width=PW*scale;cv.height=PH*scale;const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,0,0);drawPage(c,p,false,false);return cv}
+const expScale=()=>{const [w]=sizeOf(DS.fmt);return Math.min(3,Math.max(2,w/2.54*250/PW))};
+async function renderFull(p,scale){await Promise.all(refsOf(p).map(r=>imgOf(r).p));await fontsReady();const cv=document.createElement('canvas');cv.width=Math.round(PW*scale);cv.height=Math.round(PH*scale);const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,0,0);drawPage(c,p,false,false);return cv}
 const dlErr=x=>{const c=x&&x.code;if(c==='declined')return;toast(c==='host_unavailable'?'កម្មវិធីនេះមិនអាចរក្សាទុកឯកសារបានទេ សូមបើកក្នុងកម្មវិធីរុករក ឬកុំព្យូទ័រ':c==='rate_limited'?'សូមរង់ចាំបន្តិច រួចព្យាយាមម្ដងទៀត':x&&x.name==='SecurityError'?'រូបភាពមួយមិនអាចនាំចេញបានទេ សូមដាក់រូបភាពនោះម្ដងទៀត':'ទាញយកមិនបាន សូមព្យាយាមម្ដងទៀត')};
 $('#d-png').onclick=async()=>{if(!downloads)return;const b=$('#d-png');b.disabled=true;$('#d-st').textContent='កំពុងរៀបចំរូបភាព…';
-  try{const cv=await renderFull(cur(),2),blob=await new Promise((r,j)=>{try{cv.toBlob(x=>x?r(x):j(new Error('blob')),'image/png')}catch(err){j(err)}});await downloads.save({filename:`khmer-calendar-${dYear}-page-${String(pi+1).padStart(2,'0')}.png`,data:blob})}catch(x){dlErr(x)}
+  try{const cv=await renderFull(cur(),expScale()),blob=await toBlobP(cv,'image/png');await downloads.save({filename:`khmer-calendar-${dYear}-page-${String(pi+1).padStart(2,'0')}.png`,data:blob})}catch(x){dlErr(x)}
   b.disabled=false;$('#d-st').textContent=''};
 let jsP=null;const loadPdf=()=>jsP||(jsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res(window.jspdf.jsPDF);s.onerror=()=>{jsP=null;rej(new Error('load'))};document.head.appendChild(s)}));
 $('#d-pdf').onclick=async()=>{if(!downloads)return;const b=$('#d-pdf'),st=$('#d-st');b.disabled=true;st.textContent='កំពុងរៀបចំ PDF…';
-  try{const J=await loadPdf(),doc=new J({orientation:'landscape',unit:'mm',format:[210,140],compress:true});
-    for(let i=0;i<DS.pages.length;i++){st.textContent=`កំពុងរៀបចំ PDF… ទំព័រ ${kmd(i+1)}/${kmd(DS.pages.length)}`;if(i)doc.addPage([210,140],'landscape');const cv=await renderFull(DS.pages[i],2);doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,140,undefined,'FAST');await new Promise(r=>setTimeout(r,0))}
+  try{const J=await loadPdf(),[w,h]=sizeOf(DS.fmt),mw=w*10,mh=h*10,o=w>=h?'landscape':'portrait',doc=new J({orientation:o,unit:'mm',format:[mw,mh],compress:true}),sc=expScale();
+    for(let i=0;i<VP.length;i++){st.textContent=`កំពុងរៀបចំ PDF… ទំព័រ ${kmd(i+1)}/${kmd(VP.length)}`;if(i)doc.addPage([mw,mh],o);const cv=await renderFull(VP[i],sc);doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,mw,mh,undefined,'FAST');await new Promise(r=>setTimeout(r,0))}
     st.textContent='';await downloads.save({filename:`khmer-calendar-${dYear}.pdf`,data:doc.output('blob')})}catch(x){if(x&&x.message==='load')toast('ផ្ទុកកម្មវិធីបង្កើត PDF មិនបាន');else dlErr(x)}
   b.disabled=false;st.textContent=''};
 const localDl={save:({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return Promise.resolve({status:'saved'})}};
@@ -1067,20 +1327,20 @@ function route(){const d=location.hash==='#design';$('.main').hidden=d;$('#desig
 window.addEventListener('hashchange',route);
 
 /* ---------- export for Canva ---------- */
-const layerBox=k=>k==='head'?[60,70,1390,140]:k==='notes'?[70,815,900,165]:[70,195,900,(DS.theme.notes?805:900)-185];
-async function renderLayer(p,k,scale){await fontsReady();const [x,y,w,h]=layerBox(k),cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,-x*scale,-y*scale);drawGrid(c,p,false,false,new Set([k]));return cv}
+async function renderLayer(p,k,scale){await fontsReady();const [x,y,w,h]=layerBox(p,k),cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,-x*scale,-y*scale);
+  CT=thOf(p);try{drawGridP(cvP(c,new Set([k])),p,false,false)}finally{CT=null}return cv}
 const toBlobP=(cv,type,qq)=>new Promise((r,j)=>{try{cv.toBlob(b=>b?r(b):j(new Error('blob')),type,qq)}catch(e){j(e)}});
 function notesText(p){const y=DS.year,m=p.m,first=D(y,m,1),last=D(y,m+1,1)-1,l1=lunar(first),l2=lunar(last),Y=yearInfo(first+14);
   return [`${p.label||SM[m]} ${dk(y)}`,`ខែ${LM[l1.m]}${l1.m!==l2.m?' – '+LM[l2.m]:''}`,`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,'',...notesFor(p).map(l=>l.t)].join('\n')}
-const README=`របៀបប្រើក្នុង Canva
-1. ក្នុង Canva បង្កើតការរចនាទំហំផ្ទាល់ខ្លួន 3000 × 2000 px (ឬ 21 × 14 cm)។
+const readme=(px,cm)=>`របៀបប្រើក្នុង Canva
+1. ក្នុង Canva បង្កើតការរចនាទំហំផ្ទាល់ខ្លួន ${px} (ឬ ${cm})។
 2. ចុច Uploads › Upload files ហើយជ្រើសឯកសារក្នុងថតនេះ។
 3. ទំព័រពេញ (.jpg) ៖ ដាក់ពេញទំព័រ ដូចដែលបានរចនា។
 4. ស្រទាប់ថ្លា (layer-*.png) ៖ គ្មានផ្ទៃពណ៌ស — ដាក់លើគំរូ Canva របស់អ្នក ហើយប្ដូរទំហំបាន។
 5. notes-khmer.txt ៖ ចម្លងអត្ថបទ ហើយបិទភ្ជាប់ក្នុង Canva ដើម្បីកែជាអក្សរបាន។
 
 How to use in Canva
-1. Create a custom design of 3000 × 2000 px (or 21 × 14 cm).
+1. Create a custom design of ${px} (or ${cm}).
 2. Uploads › Upload files, then pick files from this folder.
 3. Full pages (.jpg): place full-page, exactly as designed.
 4. Transparent layers (layer-*.png): no white background, place them on your own Canva template and resize.
@@ -1088,15 +1348,17 @@ How to use in Canva
 `;
 let jsZ=null;const loadZip=()=>jsZ||(jsZ=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>res(window.JSZip);s.onerror=()=>{jsZ=null;rej(new Error('load'))};document.head.appendChild(s)}));
 $('#d-canva').onclick=async()=>{if(!downloads)return;const b=$('#d-canva'),st=$('#d-st');b.disabled=true;st.textContent='កំពុងរៀបចំឯកសារ Canva…';
-  try{const Z=await loadZip(),z=new Z(),root=z.folder(`khmer-calendar-${dYear}-canva`),pad=n=>String(n).padStart(2,'0');root.file('README.txt',README);
-    root.file('00-cover.jpg',await toBlobP(await renderFull(DS.pages[0],2),'image/jpeg',.92));
-    for(let m=0;m<12;m++){st.textContent=`កំពុងរៀបចំឯកសារ Canva… ${SM[m]}`;const f=root.folder(`${pad(m+1)}-${EN[m].toLowerCase()}`),ph=DS.pages[1+2*m],gr=DS.pages[2+2*m];
-      f.file('1-photo-page.jpg',await toBlobP(await renderFull(ph,2),'image/jpeg',.92));
-      f.file('2-calendar-page.jpg',await toBlobP(await renderFull(gr,2),'image/jpeg',.92));
-      f.file('layer-calendar-grid.png',await toBlobP(await renderLayer(gr,'table',3),'image/png'));
-      f.file('layer-month-title.png',await toBlobP(await renderLayer(gr,'head',3),'image/png'));
-      if(DS.theme.notes&&notesFor(gr).length)f.file('layer-notes.png',await toBlobP(await renderLayer(gr,'notes',3),'image/png'));
-      f.file('notes-khmer.txt',notesText(gr));await new Promise(r=>setTimeout(r,0))}
+  try{const Z=await loadZip(),z=new Z(),root=z.folder(`khmer-calendar-${dYear}-canva`),pad=n=>String(n).padStart(2,'0'),[cw,ch]=sizeOf(DS.fmt),jpg=async p=>toBlobP(await renderFull(p,2),'image/jpeg',.92);
+    root.file('README.txt',readme(`${PW*2} × ${PH*2} px`,`${cw} × ${ch} cm`));
+    root.file('all-pages-in-order.txt',VP.map((p,i)=>`${pad(i+1)}  ${pageName(p)}`).join('\n'));
+    for(let i=0;i<VP.length;i++){const p=VP[i];st.textContent=`កំពុងរៀបចំឯកសារ Canva… ទំព័រ ${kmd(i+1)}/${kmd(VP.length)}`;
+      const f=p.m!=null&&!p.c?root.folder(`${pad(p.m+1)}-${EN[p.m].toLowerCase()}`):root,base=`${pad(i+1)}-${p.type==='grid'?'calendar':p.type}`;
+      f.file(base+'-page.jpg',await jpg(p));
+      if(p.type==='grid'){const hid=p.hide||[];if(!hid.includes('grid'))f.file(base+'-layer-grid.png',await toBlobP(await renderLayer(p,'table',3),'image/png'));
+        if(!hid.includes('head')||!hid.includes('year'))f.file(base+'-layer-title.png',await toBlobP(await renderLayer(p,'head',3),'image/png'));
+        if(thOf(p).notes&&!hid.includes('notes')&&notesFor(p).length)f.file(base+'-layer-notes.png',await toBlobP(await renderLayer(p,'notes',3),'image/png'));
+        f.file(base+'-notes-khmer.txt',notesText(p))}
+      await new Promise(r=>setTimeout(r,0))}
     st.textContent='កំពុងបង្រួមឯកសារ…';const blob=await z.generateAsync({type:'blob'});st.textContent='';
     await downloads.save({filename:`khmer-calendar-${dYear}-canva.zip`,data:blob})}
   catch(x){if(x&&x.message==='load')toast('ផ្ទុកកម្មវិធីបង្កើត ZIP មិនបាន');else dlErr(x)}
@@ -1104,56 +1366,30 @@ $('#d-canva').onclick=async()=>{if(!downloads)return;const b=$('#d-canva'),st=$(
 
 /* ---------- export editable PowerPoint (imports into Canva as one design) ---------- */
 let jsPP=null;const loadPptx=()=>jsPP||(jsPP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';s.onload=()=>window.PptxGenJS?res(window.PptxGenJS):rej(new Error('load'));s.onerror=()=>{jsPP=null;rej(new Error('load'))};document.head.appendChild(s)}));
-const PU=10/PW,XI=v=>Math.round(v*PU*1000)/1000,PT=px=>Math.round(px*PU*72*10)/10,HX=c=>c.slice(1).toUpperCase();
-function cv2(w,h,sc){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));const c=cv.getContext('2d');c.setTransform(sc,0,0,sc,0,0);return [cv,c]}
-function photoData(im,w,h,r,sc,png){const [cv,c]=cv2(w,h,sc);drawPhoto(c,im,0,0,w,h,r,false);return cv.toDataURL(png?'image/png':'image/jpeg',.88)}
-const mctx=document.createElement('canvas').getContext('2d');
-const measure=(font,t)=>{mctx.font=font;return mctx.measureText(t).width};
-async function buildPptx(step){const P=await loadPptx();await fontsReady();await Promise.all(DS.pages.flatMap(refsOf).map(r=>imgOf(r).p));
-  const T=DS.theme,pp=new P(),SH=20/3;pp.defineLayout({name:'KH32',width:10,height:SH});pp.layout='KH32';pp.title='ប្រតិទិន '+DS.year;
-  const tb=(s,text,x,y,w,h,o)=>s.addText(text,{x:XI(x),y:XI(y),w:XI(w),h:XI(h),margin:0,valign:o.valign||'middle',align:o.align||'left',wrap:false,fit:'none',fontFace:o.font||T.font,fontSize:PT(o.size||20),color:HX(o.color||'#222222'),bold:!!o.bold});
-  const SHN={circle:'ellipse',ring:'ellipse',heart:'heart',star:'star5',square:'roundRect'};
-  const shp=(s,k,x,y,w,h,fill,op=1)=>{const o={x:XI(x),y:XI(y),w:XI(w),h:XI(h)};
-    if(k==='ring'){o.fill={type:'none'};o.line={color:HX(fill),width:Math.max(1.5,PT(Math.min(w,h)*.065))}}else{o.fill={color:HX(fill),transparency:Math.round((1-op)*100)};o.line={type:'none'}}
-    if(k==='square')o.rectRadius=XI(Math.min(w,h)*.15);s.addShape(SHN[k]||'ellipse',o)};
-  const full=(s,data)=>s.addImage({data,x:0,y:0,w:10,h:SH});
-  for(let i=0;i<DS.pages.length;i++){const p=DS.pages[i],s=pp.addSlide();step(i);await new Promise(r=>setTimeout(r,0));
-    if(p.type==='grid'){s.background={color:HX(T.paper)};
-      if(T.bgImg&&imgOf(T.bgImg).ready){const [cv,c]=cv2(PW,PH,1.4);c.fillStyle=T.paper;c.fillRect(0,0,PW,PH);c.globalAlpha=T.bgOp;coverImg(c,T.bgImg,0,0,PW,PH);full(s,cv.toDataURL('image/jpeg',.88))}
-      if(T.orn!=='none'){const [cv,c]=cv2(PW,PH,1);corners(c,T.orn);full(s,cv.toDataURL('image/png'))}
-      const dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a',GX=80,GW=880,BY=205,BH=58,RY=272,RB=T.notes?805:900,y=DS.year,m=p.m,first=D(y,m,1),dim=D(y,m+1,1)-first,l1=lunar(first),l2=lunar(first+dim-1),Y=yearInfo(first+14);
-      tb(s,`${LM[l1.m]}${l1.m!==l2.m?' – '+LM[l2.m]:''}`,GX+4,98,520,44,{size:30,color:T.primary,bold:true});
-      tb(s,`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,GX+4,146,520,32,{size:22,color:mute});
-      tb(s,p.label||SM[m],GX+GW-560,92,560,100,{size:76,color:T.primary,font:T.tfont,align:'right',bold:tw()===700});
-      if(p.frame)tb(s,dk(y),1080,128,350,80,{size:64,color:T.gold,bold:true,align:'right'});else tb(s,dk(y),GX+GW-400,48,400,80,{size:64,color:T.gold,bold:true,align:'right'});
-      s.addShape('roundRect',{x:XI(GX),y:XI(BY),w:XI(GW),h:XI(BH),fill:{color:HX(T.primary),transparency:87},line:{type:'none'},rectRadius:XI(14)});
-      const cw=GW/7;WD.forEach((w,j)=>tb(s,w,GX+cw*j,BY,cw,BH,{size:23,bold:true,color:j===0?T.red:T.primary,align:'center'}));
-      const sd=new Date(first*864e5).getUTCDay(),rows=Math.ceil((sd+dim)/7),rh=(RB-RY)/rows,fs=Math.min(46,rh*.46),ls=Math.round(Math.min(19,rh*.19));
-      for(let d=1;d<=dim;d++){const n=first+d-1,ix=sd+d-1,col=ix%7,row=Math.floor(ix/7),cx=GX+cw*(col+.5),cy=RY+rh*row+rh*(T.lunar?.4:.5),st=DS.days[iso(n)]||{},hol=holD(n).some(h=>h.t==='h');
-        let nc=st.color||(hol||col===0?T.red:ink);
-        if(T.orn==='cute')s.addShape('roundRect',{x:XI(GX+cw*col+5),y:XI(RY+rh*row+4),w:XI(cw-10),h:XI(rh-8),fill:{color:HX(T.primary),transparency:93},line:{type:'none'},rectRadius:XI(18)});
-        if(st.shape){const r=fs*.78;shp(s,st.shape,cx-r,cy-r,2*r,2*r,st.fill||T.red);if(!st.color&&st.shape!=='ring')nc='#ffffff'}
-        tb(s,dk(d),GX+cw*col,cy-fs*.75,cw,fs*1.5,{size:Math.round(fs),bold:true,color:nc,align:'center'});
-        if(T.lunar)tb(s,dLday(lunar(n)),GX+cw*col,cy+fs*.5+rh*.17-ls*.8,cw,ls*1.6,{size:ls,color:mute,align:'center'})}
-      if(T.notes){const L=notesFor(p).slice(0,8),two=L.length>4,half=Math.ceil(L.length/2),colW=two?GW/2:GW;
-        L.forEach((l,j)=>{const x=GX+4+(two&&j>=half?colW:0),yy=842+30*(two?j%half:j);tb(s,'● '+l.t,x,yy-15,colW-20,30,{size:20,color:l.c})})}
-      if(p.frame){if(p.img)s.addImage({data:photoData(p.img,420,540,34,2,true),x:XI(1010),y:XI(235),w:XI(420),h:XI(540)});
-        else s.addShape('roundRect',{x:XI(1010),y:XI(235),w:XI(420),h:XI(540),fill:{color:HX(T.primary),transparency:86},line:{type:'none'},rectRadius:XI(34)})}}
-    else if(p.type==='cover'){full(s,photoData(p.img,PW,PH,0,1.4));const [cv,c]=cv2(PW,PH,1.4);drawCover(c,p,false,{photo:false,text:false});full(s,cv.toDataURL('image/png'));
-      const b=coverBox;if(b.title)tb(s,b.title,b.bx,b.by+28,b.bw,64,{size:44,font:T.tfont,color:T.orn==='cute'?T.primary:'#ffe7a6',align:'center',bold:tw()===700});
-      tb(s,b.sub,b.bx,(b.title?b.by+150:b.by+b.bh/2)-56,b.bw,112,{size:88,font:T.tfont,color:T.orn==='cute'?T.primary:'#f1c35b',align:'center',bold:tw()===700})}
-    else{full(s,photoData(p.img,PW,PH,0,1.4));if(T.ovImg&&imgOf(T.ovImg).ready){const [cv,c]=cv2(PW,PH,1.4);ovl(c);full(s,cv.toDataURL('image/png'))}
-      if(p.badge!=='none'){const t=p.label||SM[p.m],w=measure(`${tw()} 52px "${T.tfont}","Moul"`,t)+76,h=104,x=p.badge[1]==='l'?60:PW-60-w,yb=p.badge[0]==='b'?PH-60-h:60;
-        const cu=T.orn==='cute';s.addShape('roundRect',{x:XI(x),y:XI(yb),w:XI(w),h:XI(h),fill:cu?{color:HX(T.primary)}:{color:'46260C',transparency:50},line:cu?{color:'FFFFFF',width:PT(5)}:{color:'F1C35B',width:PT(4)},rectRadius:XI(cu?h/2:18)});
-        tb(s,t,x,yb+4,w,h,{size:52,font:T.tfont,color:cu?'#ffffff':'#f1c35b',align:'center',bold:tw()===700})}}
+async function buildPptx(step){const Pp=await loadPptx();await fontsReady();await Promise.all(VP.flatMap(refsOf).map(r=>imgOf(r).p));
+  const pp=new Pp(),[wc,hc]=sizeOf(DS.fmt),WI=Math.round(wc/2.54*1000)/1000,HI=Math.round(hc/2.54*1000)/1000;PU=WI/PW;
+  pp.defineLayout({name:'KHC',width:WI,height:HI});pp.layout='KHC';pp.title='ប្រតិទិន '+DS.year;
+  const full=(s,data)=>s.addImage({data,x:0,y:0,w:WI,h:HI});
+  const photoP=(s,p)=>{const pb=photoBox(p);if(fullBox(pb))full(s,photoData(p.img,PW,PH,0,1.4));else{s.background={color:HX(TH().paper)};s.addImage({data:photoData(p.img,pb[2],pb[3],p.pr??0,1.4,true),x:XI(pb[0]),y:XI(pb[1]),w:XI(pb[2]),h:XI(pb[3])})}};
+  for(let i=0;i<VP.length;i++){const p=VP[i],s=pp.addSlide();step(i);await new Promise(r=>setTimeout(r,0));
+    CT=thOf(p);try{const T=TH();
+    if(paperPg(p)){s.background={color:HX(T.paper)};
+      if(T.bgImg&&imgOf(T.bgImg).ready){const [cv,c]=cv2(PW,PH,1.4);paperBg(c);full(s,cv.toDataURL('image/jpeg',.88))}
+      drawPaperP(ppP(s),p,false,false)}
+    else if(p.type==='cover'){photoP(s,p);const hidB=(p.hide||[]).includes('banner'),g=!hidB&&coverGeo(p);
+      if(g||T.ovImg){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g)coverBack(c,g);full(s,cv.toDataURL('image/png'))}if(g)coverText(ppP(s),g)}
+    else{photoP(s,p);const g=p.badge!=='none'&&badgeGeo(p);
+      if(T.ovImg&&imgOf(T.ovImg).ready||g&&g.st!=='clean'){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g)badgeBack(c,g);full(s,cv.toDataURL('image/png'))}
+      if(g)badgeText(ppP(s),g)}
     for(const e of p.els){
       if(e.t==='text'){const lines=e.text.split('\n'),w=Math.max(30,...lines.map(l=>measure(`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro"`,l)));
         s.addText(e.text,{x:XI(e.x),y:XI(e.y),w:XI(w+e.size*.4),h:XI(lines.length*e.size*1.5),margin:0,valign:'top',align:e.align,wrap:false,fit:'none',fontFace:e.font,fontSize:PT(e.size),color:HX(e.color),bold:e.bold,...(e.shadow?{shadow:{type:'outer',color:'000000',opacity:.5,blur:Math.max(1,PT(e.size*.25)),offset:Math.max(1,PT(e.size*.05)),angle:90}}:{})})}
       else if(e.t==='img'){const [cv,c]=cv2(e.w,e.h,1.5);c.translate(-e.x,-e.y);drawEls(c,{els:[e]},false);s.addImage({data:cv.toDataURL('image/png'),x:XI(e.x),y:XI(e.y),w:XI(e.w),h:XI(e.h)})}
-      else shp(s,e.shape,e.x,e.y,e.w,e.h,e.fill,e.op)}}
+      else shp(s,e.shape,e.x,e.y,e.w,e.h,e.fill,e.op)}
+    }finally{CT=null}}
   return pp.write({outputType:'blob'})}
 $('#d-pptx').onclick=async()=>{if(!downloads)return;const b=$('#d-pptx'),st=$('#d-st');b.disabled=true;st.textContent='កំពុងរៀបចំឯកសារ Canva…';
-  try{const blob=await buildPptx(i=>{st.textContent=`កំពុងរៀបចំឯកសារ Canva… ទំព័រ ${kmd(i+1)}/${kmd(DS.pages.length)}`});st.textContent='';
+  try{const blob=await buildPptx(i=>{st.textContent=`កំពុងរៀបចំឯកសារ Canva… ទំព័រ ${kmd(i+1)}/${kmd(VP.length)}`});st.textContent='';
     await downloads.save({filename:`khmer-calendar-${dYear}-canva.pptx`,data:blob});toast('ក្នុង Canva ៖ ចុច “Upload” ឬអូសឯកសារ .pptx ចូល — ទំព័រទាំងអស់នឹងនៅក្នុងគម្រោងតែមួយ ហើយកែបាន')}
   catch(x){if(x&&x.message==='load')toast('ផ្ទុកកម្មវិធីបង្កើតឯកសារមិនបាន');else dlErr(x)}
   b.disabled=false;st.textContent=''};
