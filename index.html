@@ -1057,7 +1057,8 @@ $('#d-pdf').onclick=async()=>{if(!downloads)return;const b=$('#d-pdf'),st=$('#d-
     for(let i=0;i<DS.pages.length;i++){st.textContent=`កំពុងរៀបចំ PDF… ទំព័រ ${kmd(i+1)}/${kmd(DS.pages.length)}`;if(i)doc.addPage([210,140],'landscape');const cv=await renderFull(DS.pages[i],2);doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,140,undefined,'FAST');await new Promise(r=>setTimeout(r,0))}
     st.textContent='';await downloads.save({filename:`khmer-calendar-${dYear}.pdf`,data:doc.output('blob')})}catch(x){if(x&&x.message==='load')toast('ផ្ទុកកម្មវិធីបង្កើត PDF មិនបាន');else dlErr(x)}
   b.disabled=false;st.textContent=''};
-(async()=>{try{downloads=await window.claude?.use?.('downloads')}catch(e){downloads=null}$('#d-png').hidden=$('#d-pdf').hidden=$('#d-canva').hidden=$('#d-pptx').hidden=!downloads;renderProps&&DS&&renderProps();$('#d-nodl').hidden=!!downloads})();
+const localDl={save:({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return Promise.resolve({status:'saved'})}};
+(async()=>{try{downloads=await window.claude?.use?.('downloads')}catch(e){downloads=null}if(!downloads&&!window.claude)downloads=localDl;$('#d-png').hidden=$('#d-pdf').hidden=$('#d-canva').hidden=$('#d-pptx').hidden=!downloads;renderProps&&DS&&renderProps();$('#d-nodl').hidden=!!downloads})();
 
 /* ---------- views ---------- */
 function route(){const d=location.hash==='#design';$('.main').hidden=d;$('#designer').hidden=!d;$('.foot').hidden=d;$('#b-add').hidden=d;$('#b-look').hidden=d;
