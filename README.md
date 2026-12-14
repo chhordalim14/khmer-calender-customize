@@ -16,19 +16,21 @@ A Khmer lunar calendar you can make your own. Use it every day, then design a pr
 - Khmer or Latin numerals, the week can start on Sunday or Monday, and day cells come in small, medium or large.
 
 ### Make it yours (ប្ដូររូបរាង)
-- Background scenes (Angkor, lotus pond, night, rice fields, pastel), gradients, your own colours or your own photo. Each month can have its own background.
+- Background scenes (Angkor, Khmer kbach pattern, Water Festival boats, floating lanterns, misty mountains, Romdoul flowers, soft aurora, lotus pond, night, rice fields, pastel), gradients, your own colours or your own photo. Each month can have its own background.
 - Panel transparency, corner roundness, accent colour, light or dark panels, and 15 Khmer fonts.
-- Ready-made looks (Angkor, cute pastel, modern, night, lotus, rice fields), plus **your own saved themes**.
+- Ready-made looks (Angkor, cute pastel, modern, night, lotus, rice fields, Khmer kbach, Water Festival, lanterns, mountains, Romdoul, aurora), plus **your own saved themes**.
+- A quick **Sunday / Monday** week-start switch in the month header.
 
 ### Print designer (រចនាសម្រាប់បោះពុម្ព)
+- **Full-screen workspace like Canva:** an icon bar on the left (page, styles, background, colours and fonts, calendar, size), one settings panel, a large page preview in the middle and a strip of all pages along the bottom. Clicking a day, text, image or block opens a focused panel just for it.
 - **Free layout, like Canva:** every part of a page (photo, month title, year, calendar grid, notes, cover banner, month label) can be dragged, resized or hidden. Each month can have its own layout and its own style, or you can design one month and copy it to every month.
 - **Your own page list:** add blank, photo or calendar pages anywhere, copy pages, move added pages, and hide any built-in page.
 - **Page sizes:** desk 21 × 14 cm, long desk 25 × 12, A5, A4 and Letter (landscape or portrait), A3 portrait wall calendar, square 20 × 20 and 30 × 30, or any custom size in cm.
 - **Layouts:** photo on the right, on the left, on top (wall calendar), or calendar only. "Auto" picks the right one for the page shape.
 - **Page structure:** a photo page plus a calendar page for each month (two-sided desk calendar), or one page per month. An optional cover and an optional 12-month year page.
-- **10 ready-made themes:** blue and gold, red and gold, cute, pastel sky, modern, botanical, lotus, Khmer heritage, night and black and white.
-- **Calendar style:** day cells (plain, rounded boxes, lines or grid), weekday header (soft, solid, line or none), long or short Khmer or English weekday names, centred or top-left day numbers, number size, red Sundays or weekends, English month names, and faded days from the previous and next months.
-- **Cover and month label styles:** gold ribbon, rounded, clean or bar. Corner decorations: leaves, lotus, soft circles, a gold frame, or none.
+- **18 ready-made themes** with picture previews: blue and gold, red and gold, cute, pastel sky, modern, botanical, lotus, Khmer heritage, night, black and white, gold kbach, lotus pond, Romdoul, watercolour, royal pattern, ocean wave, Angkor temple and starry sky.
+- **Calendar style:** day cells (plain, rounded boxes, lines or grid), weekday header (soft, solid, line or none), long or short Khmer or English weekday names, centred or top-left day numbers, number size, weeks starting Sunday or Monday (also a switch in the toolbar), red Sundays or weekends, English month names, and faded days from the previous and next months.
+- **Cover and month label styles:** gold ribbon, rounded, clean or bar. Page backgrounds: leaves, lotus, soft circles, a gold frame, Khmer kbach border, lotus pond, Romdoul branches, watercolour, royal lattice pattern, waves, Angkor silhouette, stars and moon, or none.
 - Add photos, then drag to position them and zoom.
 - Tap any day to add a heart, circle, star or square, change its colour, or add a note that appears under the calendar.
 - Add your own text, images and shapes to any page, with undo and redo.
