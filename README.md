@@ -11,7 +11,9 @@ A Khmer lunar calendar you can make your own. Use it every day, then design a pr
 ### Calendar (ប្រតិទិន)
 - Every date shows its Khmer lunar day (e.g. ៥កើត, ១៤រោច). Sila days are marked with moon icons.
 - Each month shows its lunar months, the Buddhist Era year (ព.ស.), the animal year and the ស័ក.
-- Cambodian public holidays and Buddhist days, including the ones that follow the lunar calendar: Visak Bochea, Royal Plowing, Pchum Ben and the Water Festival.
+- Cambodian public holidays and Buddhist days, including the ones that follow the lunar calendar: Visak Bochea, Royal Plowing, Kan Ben, Pchum Ben and the Water Festival.
+- Other festivals and observances: Chinese New Year (2010–2040), Valentine's Day, International Children's Day, World Teachers' Day, Human Rights Day and Christmas. Any of them can be hidden in the settings.
+- **Three languages for the calendar text (Khmer, English, Chinese):** pick a main language for month names, weekday names, holiday names and dates, and show either or both of the other languages beside it. The menus stay in Khmer.
 - Your own events, with a time, colour, note and repeat (weekly, monthly, yearly, or **yearly on the same lunar date**).
 - Khmer or Latin numerals, the week can start on Sunday or Monday, and day cells come in small, medium or large.
 
@@ -27,9 +29,11 @@ A Khmer lunar calendar you can make your own. Use it every day, then design a pr
 - **Your own page list:** add blank, photo or calendar pages anywhere, copy pages, move added pages, and hide any built-in page.
 - **Page sizes:** desk 21 × 14 cm, long desk 25 × 12, A5, A4 and Letter (landscape or portrait), A3 portrait wall calendar, square 20 × 20 and 30 × 30, or any custom size in cm.
 - **Layouts:** photo on the right, on the left, on top (wall calendar), or calendar only. "Auto" picks the right one for the page shape.
+- **Templates (គំរូ):** front photo page + back calendar page, with or without a photo on the calendar page; one page per month, with or without a photo; and two **no-background** templates (front and back, or calendar only) that leave plain white pages with no pattern and no coloured photo frames, ready to print on pre-designed paper or to finish in Canva.
 - **Page structure:** a photo page plus a calendar page for each month (two-sided desk calendar), or one page per month. An optional cover and an optional 12-month year page.
 - **18 ready-made themes** with picture previews: blue and gold, red and gold, cute, pastel sky, modern, botanical, lotus, Khmer heritage, night, black and white, gold kbach, lotus pond, Romdoul, watercolour, royal pattern, ocean wave, Angkor temple and starry sky.
-- **Calendar style:** day cells (plain, rounded boxes, lines or grid), weekday header (soft, solid, line or none), long or short Khmer or English weekday names, centred or top-left day numbers, number size, weeks starting Sunday or Monday (also a switch in the toolbar), red Sundays or weekends, English month names, and faded days from the previous and next months.
+- **Calendar style:** day cells (plain, rounded boxes, lines or grid), weekday header (soft, solid, line or none), long or short weekday names, centred or top-left day numbers, number size, weeks starting Sunday or Monday (also a switch in the toolbar), red Sundays or weekends, faded days from the previous and next months, holiday names inside the day cells, and moon marks on sila days.
+- **Calendar languages:** Khmer, English or Chinese as the main language of the printed calendar, with the other languages added as a second line of weekday names, extra month names in the header and short holiday names in the notes.
 - **Cover and month label styles:** gold ribbon, rounded, clean or bar. Page backgrounds: leaves, lotus, soft circles, a gold frame, Khmer kbach border, lotus pond, Romdoul branches, watercolour, royal lattice pattern, waves, Angkor silhouette, stars and moon, or none.
 - Add photos, then drag to position them and zoom.
 - Tap any day to add a heart, circle, star or square, change its colour, or add a note that appears under the calendar.

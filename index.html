@@ -7,14 +7,14 @@
 <meta name="claude:search" content="A customizable Khmer calendar and printable photo calendar maker. It shows each date with its Khmer lunar day, lunar month, Buddhist Era year and Cambodian holidays, and lets you add events and change backgrounds, fonts and colours. A designer tab builds a cover plus a photo page and a calendar page for each month, with photos, text and marked days, saved as PNG, PDF or an editable PowerPoint file that opens in Canva. Like a Khmer chhankitek or desk calendar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&family=Battambang:wght@400;700&family=Hanuman:wght@400;700&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@400;700&family=Siemreap&family=Koulen&family=Moul&family=Dangrek&family=Bayon&family=Suwannaphum:wght@400;700&family=Preahvihear&family=Bokor&family=Fasthand&family=Angkor&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&family=Battambang:wght@400;700&family=Hanuman:wght@400;700&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@400;700&family=Siemreap&family=Koulen&family=Moul&family=Dangrek&family=Bayon&family=Suwannaphum:wght@400;700&family=Preahvihear&family=Bokor&family=Fasthand&family=Angkor&family=Noto+Sans+SC:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light dark;--acc:#1d3fbf;--red:light-dark(#c8102e,#ff7486);--card:light-dark(#fffaf4,#17131a);--ink:light-dark(#22181a,#f4ece6);--mute:light-dark(#6d5f5c,#bcaea8);--line:light-dark(rgb(70 30 30/.14),rgb(255 240 230/.14));--glass:.8;--rad:18px;--font:'Kantumruy Pro';--tfont:'Moul';--fs:16px;--dim:.1;--blur:0px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html.t-light .card{color-scheme:light}html.t-dark .card{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
-body{margin:0;background:#7a3a36;color:var(--ink);font:var(--fs)/1.6 var(--font),'Kantumruy Pro','Noto Sans Khmer',system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#7a3a36;color:var(--ink);font:var(--fs)/1.6 var(--font),'Kantumruy Pro','Noto Sans Khmer','Noto Sans SC',system-ui,sans-serif;overflow-x:clip}
 #bg{position:fixed;inset:0;z-index:-2;background:#f4a06b center/cover no-repeat;filter:blur(var(--blur))}
 html.blurred #bg{inset:-48px}
 #shade{position:fixed;inset:0;z-index:-1;background:rgb(10 4 6/var(--dim));pointer-events:none}
@@ -50,6 +50,8 @@ h1{font:400 clamp(26px,3.6vw,40px)/1.35 var(--tfont),'Moul','Kantumruy Pro',seri
 .wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .wk div{text-align:center;font-weight:600;color:var(--mute);padding:4px 0 8px;font-size:15px;overflow:hidden;white-space:nowrap}
 .wk .s{color:var(--red)}
+.wk div small{display:block;font-size:11.5px;font-weight:400;line-height:1.2;opacity:.85}
+.alt{margin:2px 0 0;color:var(--mute);white-space:pre-line;line-height:1.5}
 .day{appearance:none;text-align:start;min-height:clamp(64px,9.6vw,112px);padding:6px 7px;border-radius:calc(var(--rad)*.6);background:color-mix(in srgb,var(--ink) 3%,transparent);border:2px solid transparent;display:flex;flex-direction:column;gap:2px;overflow:hidden}
 .day:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .day .g{font-size:clamp(18px,2.2vw,24px);font-weight:700;line-height:1.25;align-self:flex-start;border-radius:999px;padding:0 .3em;margin-left:-.3em}
@@ -253,6 +255,7 @@ html.designing #stage{box-shadow:0 2px 6px rgb(0 0 0/.08),0 18px 40px rgb(0 0 0/
 .tile:hover{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .tile[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .tile[aria-pressed=true] span{color:var(--ink);font-weight:600}
+.tiles.tw .tile span{white-space:normal;line-height:1.35}
 .tilew{position:relative;display:grid}.tilex{position:absolute;top:0;right:0;width:24px;height:24px;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;font-size:13px;line-height:1;padding:0}
 
 /* ---------- focused edit panels ---------- */
@@ -350,6 +353,7 @@ html.designing #stage{box-shadow:0 2px 6px rgb(0 0 0/.08),0 18px 40px rgb(0 0 0/
     <aside class="side">
       <section class="card pane" aria-live="polite">
         <p class="big" id="s-date"></p>
+        <p class="alt" id="s-alt" hidden></p>
         <p class="lun" id="s-lun"></p>
         <div class="tags" id="s-tags"></div>
         <ul class="evs" id="s-evs"></ul>
@@ -388,6 +392,7 @@ html.designing #stage{box-shadow:0 2px 6px rgb(0 0 0/.08),0 18px 40px rgb(0 0 0/
     </div>
     <div class="dmain">
       <nav class="rail" id="rail" aria-label="ការកំណត់">
+        <button type="button" data-rt="tpl"><i>📑</i><span>គំរូ</span></button>
         <button type="button" data-rt="page"><i>📄</i><span>ទំព័រ</span></button>
         <button type="button" data-rt="sty"><i>🎨</i><span>រចនាប័ទ្ម</span></button>
         <button type="button" data-rt="bg"><i>🖼</i><span>ផ្ទៃក្រោយ</span></button>
@@ -453,6 +458,11 @@ html.designing #stage{box-shadow:0 2px 6px rgb(0 0 0/.08),0 18px 40px rgb(0 0 0/
     <label class="f"><span>ទំហំអក្សរ <output id="o-scale"></output></span><input type="range" id="c-scale" data-k="scale" min=".85" max="1.25" step=".05"></label>
   </fieldset>
 
+  <fieldset><legend>ភាសាលើប្រតិទិន</legend>
+    <div><p class="note">ភាសាចម្បង (ឈ្មោះខែ ថ្ងៃ និងថ្ងៃបុណ្យ)</p><div class="seg" id="c-lang" data-k="lang"><button data-v="km">ខ្មែរ</button><button data-v="en">English</button><button data-v="zh">中文</button></div></div>
+    <div><p class="note">បង្ហាញភាសាបន្ថែម</p><div class="row" id="c-lang2"></div></div>
+  </fieldset>
+
   <fieldset><legend>ការបង្ហាញ</legend>
     <div><p class="note">លេខ</p><div class="seg" id="c-digits" data-k="digits"><button data-v="km">លេខខ្មែរ ១២៣</button><button data-v="la">123</button></div></div>
     <div><p class="note">ទំហំក្រឡាថ្ងៃ</p><div class="seg" id="c-cell" data-k="cell"><button data-v="s">តូច</button><button data-v="m">មធ្យម</button><button data-v="l">ធំ</button></div></div>
@@ -508,6 +518,18 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const WD=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];
 const SM=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
 const EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+/* calendar text in three languages: Khmer (km), English (en), Chinese (zh) */
+const LANGS=['km','en','zh'],LANGN={km:'ខ្មែរ',en:'English',zh:'中文'};
+const ZM=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const ENS=EN.map(s=>s.slice(0,3));
+const WDL={km:['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],zh:['星期日','星期一','星期二','星期三','星期四','星期五','星期六']};
+const WDSH={km:['អា','ច','អ','ព','ព្រ','សុ','ស'],en:['SUN','MON','TUE','WED','THU','FRI','SAT'],zh:['日','一','二','三','四','五','六']};
+const ANL={en:['Rat','Ox','Tiger','Rabbit','Dragon','Snake','Horse','Goat','Monkey','Rooster','Dog','Pig'],zh:['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪']};
+const LMEN=['Migasir','Boss','Meak','Phalkun','Chetr','Pisak','Jesth','Asadh','Srap','Phutrabot','Assoch','Kadeuk','Pathamasadh','Tutiyasadh'];
+const mName=(l,m)=>l==='en'?EN[m]:l==='zh'?ZM[m]:SM[m];
+const mShort=(l,m)=>l==='en'?ENS[m]:l==='zh'?(m+1)+'月':SM[m];
+const fixLangs=(l,a)=>{l=LANGS.includes(l)?l:'km';return [l,LANGS.filter(x=>x!==l&&Array.isArray(a)&&a.includes(x))]};
+const CJK=/[\u3400-\u9fff]/,KHM=/[\u1780-\u17ff]/,zhOnly=s=>CJK.test(s)&&!KHM.test(s);
 const LM=['មិគសិរ','បុស្ស','មាឃ','ផល្គុន','ចេត្រ','ពិសាខ','ជេស្ឋ','អាសាឍ','ស្រាពណ៍','ភទ្របទ','អស្សុជ','កត្ដិក','បឋមាសាឍ','ទុតិយាសាឍ'];
 const AN=['ជូត','ឆ្លូវ','ខាល','ថោះ','រោង','ម្សាញ់','មមី','មមែ','វក','រកា','ច','កុរ'];
 const SAK=['សំរឹទ្ធិស័ក','ឯកស័ក','ទោស័ក','ត្រីស័ក','ចត្វាស័ក','បញ្ចស័ក','ឆស័ក','សប្តស័ក','អដ្ឋស័ក','នព្វស័ក'];
@@ -537,22 +559,28 @@ const T=[];{let s=D(1900,0,1),m=1;while(s<D(2101,0,1)){const be=ymd(s)[0]+544,L=
 function lunar(n){let lo=0,hi=T.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(T[mid][0]<=n)lo=mid;else hi=mid-1}const r=T[lo];return {m:r[1],d:n-r[0],len:r[2]}}
 const visakC={};
 function visak(y){if(visakC[y]==null){const r=T.find(r=>r[1]===5&&ymd(r[0])[0]===y);visakC[y]=r?r[0]+14:D(y,4,15)}return visakC[y]}
-function yearInfo(n){const [y,m,d]=ymd(n);const ny=m>3||(m===3&&d>=14)?y:y-1,sy=m>3||(m===3&&d>=16)?y:y-1;return {be:n>visak(y)?y+544:y+543,an:AN[((ny-2020)%12+12)%12],sak:SAK[(((sy-638)%10)+10)%10]}}
+function yearInfo(n){const [y,m,d]=ymd(n);const ny=m>3||(m===3&&d>=14)?y:y-1,sy=m>3||(m===3&&d>=16)?y:y-1;const ai=((ny-2020)%12+12)%12;return {be:n>visak(y)?y+544:y+543,ai,an:AN[ai],sak:SAK[(((sy-638)%10)+10)%10]}}
+/* the "year of the …" line in each language; dg formats Khmer numbers */
+const yLine=(l,Y,dg)=>l==='en'?`Year of the ${ANL.en[Y.ai]} · B.E. ${Y.be}`:l==='zh'?`${ANL.zh[Y.ai]}年 · 佛历${Y.be}年`:`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dg(Y.be)}`;
+const lunMonths=(l,a,b)=>{const N=l==='en'?LMEN:LM;return N[a]+(a!==b?' – '+N[b]:'')};
 
 /* ---------- state ---------- */
 let S=null;
-const DEF={title:'ប្រតិទិនខ្មែរ',sub:'',font:'Kantumruy Pro',tfont:'Moul',scale:1,accent:'#1d3fbf',tone:'auto',bg:{k:'p',v:'angkor'},mbg:{},dim:.1,blur:0,glass:.8,rad:18,digits:'km',ws:0,cell:'m',lunar:true,sila:true,hol:true,hide:[]};
+const DEF={title:'ប្រតិទិនខ្មែរ',sub:'',font:'Kantumruy Pro',tfont:'Moul',scale:1,accent:'#1d3fbf',tone:'auto',bg:{k:'p',v:'angkor'},mbg:{},dim:.1,blur:0,glass:.8,rad:18,digits:'km',ws:0,cell:'m',lunar:true,sila:true,hol:true,hide:[],lang:'km',lang2:['en']};
 const LSK='khmer-cal-v1',LSIMG='khmer-cal-img';
 const clamp=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
 const TKEYS=['look','bg','accent','tone','glass','rad','font','tfont','dim','blur','scale'];
 const pickT=c=>Object.fromEntries(TKEYS.map(k=>[k,JSON.parse(JSON.stringify(c[k]))]));
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
 const okI=x=>typeof x==='string'&&/^[\w.-]{1,120}$/.test(x);
-const DOPT={orn:['leaf','flower','cute','frame','none','kbach','lotus','romdoul','wash','pattern','wave','temple','stars'],cell:['plain','bubble','lines','grid'],band:['soft','solid','line','none'],cover:['ribbon','pill','clean','bar'],wd:['long','short','en'],ws:['sun','mon'],wkend:['sun','sunsat','none'],npos:['c','tl']};
+const DOPT={orn:['leaf','flower','cute','frame','none','kbach','lotus','romdoul','wash','pattern','wave','temple','stars'],cell:['plain','bubble','lines','grid'],band:['soft','solid','line','none'],cover:['ribbon','pill','clean','bar'],wd:['long','short'],ws:['sun','mon'],wkend:['sun','sunsat','none'],npos:['c','tl']};
 function fixDT(v){v=v||{};const o={};for(const k of ['primary','gold','red','paper'])o[k]=isCol(v[k])?v[k]:'#888888';
   o.font=FONTS.includes(v.font)?v.font:'Kantumruy Pro';o.tfont=FONTS.includes(v.tfont)?v.tfont:'Moul';o.digits=v.digits==='km'?'km':'la';o.lunar=v.lunar!==false;o.notes=v.notes!==false;
   const cu=v.orn==='cute';for(const [k,a] of Object.entries(DOPT))o[k]=a.includes(v[k])?v[k]:cu&&k==='cell'?'bubble':cu&&k==='cover'?'pill':a[0];
-  o.nscale=clamp(v.nscale,.7,1.4,1);o.en=!!v.en;o.adj=!!v.adj;const im=x=>x&&(x.k==='a'||x.k==='l')&&okI(x.id)?{k:x.k,id:x.id,z:1,ox:0,oy:0}:null;
+  /* older designs: "en" showed the English month name, wd:'en' used English weekday names */
+  const wdEn=v.wd==='en';if(wdEn)o.wd='short';[o.lang,o.lang2]=fixLangs(v.lang,Array.isArray(v.lang2)?v.lang2:v.en||wdEn?['en']:[]);
+  o.hn=v.hn!==false;o.sila=v.sila!==false;o.plain=!!v.plain;
+  o.nscale=clamp(v.nscale,.7,1.4,1);o.adj=!!v.adj;const im=x=>x&&(x.k==='a'||x.k==='l')&&okI(x.id)?{k:x.k,id:x.id,z:1,ox:0,oy:0}:null;
   o.bgImg=im(v.bgImg);o.bgOp=clamp(v.bgOp,.05,1,1);o.ovImg=im(v.ovImg);return o}
 const fixList=(a,f)=>(Array.isArray(a)?a:[]).filter(t=>t&&typeof t==='object'&&okI(t.id)&&t.v&&typeof t.v==='object').slice(0,30).map(t=>({id:t.id,name:String(t.name||'').slice(0,30)||'រចនាប័ទ្ម',v:f(t.v)}));
 function fixCfg(c){c=Object.assign({},DEF,c||{});
@@ -563,6 +591,7 @@ function fixCfg(c){c=Object.assign({},DEF,c||{});
   c.look=c.look==='cute'?'cute':'default';c.cell=['s','m','l'].includes(c.cell)?c.cell:'m';c.digits=c.digits==='la'?'la':'km';c.ws=+c.ws===1?1:0;
   for(const k of ['lunar','sila','hol'])c[k]=c[k]!==false;
   c.hide=Array.isArray(c.hide)?c.hide.filter(x=>typeof x==='string'):[];
+  [c.lang,c.lang2]=fixLangs(c.lang,c.lang2);
   c.mbg=c.mbg&&typeof c.mbg==='object'?{...c.mbg}:{};
   c.bg=c.bg&&typeof c.bg==='object'?c.bg:DEF.bg;
   c.themes=fixList(c.themes,v=>pickT(fixCfg({...v,themes:[],dthemes:[]})));c.dthemes=fixList(c.dthemes,fixDT);
@@ -590,33 +619,53 @@ function moon(L){const r=6,c='currentColor';
   const right=L.d===7;return `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="${r-1.5}" fill="none" stroke="${c}" stroke-width="1.2"/><path d="M6 1A5 5 0 0 ${right?1:0} 6 11Z" fill="${c}"/></svg>`}
 
 /* ---------- holidays ---------- */
-const SOLAR=[
- ['newyear','01-01','ទិវាចូលឆ្នាំសកល','h'],
- ['jan7','01-07','ទិវាជ័យជម្នះលើរបបប្រល័យពូជសាសន៍','h'],
- ['women','03-08','ទិវានារីអន្តរជាតិ','h'],
- ['kny','04-14','ពិធីបុណ្យចូលឆ្នាំថ្មីប្រពៃណីជាតិ','h'],['kny','04-15','ពិធីបុណ្យចូលឆ្នាំថ្មីប្រពៃណីជាតិ','h'],['kny','04-16','ពិធីបុណ្យចូលឆ្នាំថ្មីប្រពៃណីជាតិ','h'],
- ['labour','05-01','ទិវាពលកម្មអន្តរជាតិ','h'],
- ['king','05-14','ព្រះរាជពិធីបុណ្យចម្រើនព្រះជន្ម ព្រះមហាក្សត្រ','h'],
- ['may20','05-20','ទិវាជាតិនៃការចងចាំ','o'],
- ['queen','06-18','ព្រះរាជពិធីបុណ្យចម្រើនព្រះជន្ម សម្ដេចព្រះមហាក្សត្រី ព្រះវររាជមាតា','h'],
- ['const','09-24','ទិវាប្រកាសរដ្ឋធម្មនុញ្ញ','h'],
- ['oct15','10-15','ទិវាប្រារព្ធពិធីគោរពព្រះវិញ្ញាណក្ខន្ធ ព្រះបរមរតនកោដ្ឋ','h'],
- ['coron','10-29','ព្រះរាជពិធីគ្រងព្រះបរមរាជសម្បត្តិ','h'],
- ['indep','11-09','ពិធីបុណ្យឯករាជ្យជាតិ','h'],
- ['peace','12-29','ទិវាសន្តិភាពនៅកម្ពុជា','h']];
-const LUNAR=[
- ['meak',[2],[14],'ពិធីបុណ្យមាឃបូជា','o'],
- ['visak',[5],[14],'ពិធីបុណ្យវិសាខបូជា','h'],
- ['plow',[5],[18],'ព្រះរាជពិធីច្រត់ព្រះនង្គ័ល','h'],
- ['vin',[7,13],[15],'ចូលព្រះវស្សា','o'],
- ['pchum',[9],[28,29],'ពិធីបុណ្យភ្ជុំបិណ្ឌ','h'],['pchum',[10],[0],'ពិធីបុណ្យភ្ជុំបិណ្ឌ','h'],
- ['vout',[10],[14],'ចេញព្រះវស្សា','o'],
- ['water',[11],[13,14,15],'ព្រះរាជពិធីបុណ្យអុំទូក បណ្ដែតប្រទីប និងសំពះព្រះខែ អកអំបុក','h']];
-const HOLNAMES=[...new Map([...SOLAR,...LUNAR].map(h=>[h[0],h[h.length-2]])).entries()];
-const holC={};
-function holsYear(y){if(holC[y])return holC[y];const out={},a=D(y,0,1),b=D(y+1,0,1),add=(n,id,name,t)=>{if(n>=a&&n<b)(out[n]=out[n]||[]).push({id,name,t})};
-  for(const [id,md,name,t] of SOLAR){const [m,d]=md.split('-').map(Number);add(D(y,m-1,d),id,name,t)}
-  for(const r of T){if(r[0]<a-31||r[0]>=b)continue;for(const [id,ms,ds,name,t] of LUNAR)if(ms.includes(r[1]))for(const d of ds)if(d<r[2])add(r[0]+d,id,name,t)}
+/* names: [Khmer, Khmer short, English, English short, Chinese, Chinese short] */
+const HN={
+ newyear:['ទិវាចូលឆ្នាំសកល','ចូលឆ្នាំសកល',"International New Year's Day","New Year's Day",'元旦','元旦'],
+ jan7:['ទិវាជ័យជម្នះលើរបបប្រល័យពូជសាសន៍','ទិវា ៧ មករា','Victory over Genocide Day','Victory Day','战胜种族灭绝政权纪念日','胜利日'],
+ cny:['ពិធីបុណ្យចូលឆ្នាំចិន','ចូលឆ្នាំចិន','Chinese New Year','Chinese New Year','春节','春节'],
+ valentine:['ទិវានៃក្ដីស្រឡាញ់','ទិវាក្ដីស្រឡាញ់',"Valentine's Day","Valentine's Day",'情人节','情人节'],
+ meak:['ពិធីបុណ្យមាឃបូជា','មាឃបូជា','Meak Bochea Day','Meak Bochea','万佛节','万佛节'],
+ women:['ទិវានារីអន្តរជាតិ','ទិវានារី',"International Women's Day","Women's Day",'国际妇女节','妇女节'],
+ kny:['ពិធីបុណ្យចូលឆ្នាំថ្មីប្រពៃណីជាតិ','ចូលឆ្នាំខ្មែរ','Khmer New Year','Khmer New Year','柬埔寨新年','柬埔寨新年'],
+ labour:['ទិវាពលកម្មអន្តរជាតិ','ទិវាពលកម្ម','International Labour Day','Labour Day','国际劳动节','劳动节'],
+ king:['ព្រះរាជពិធីបុណ្យចម្រើនព្រះជន្ម ព្រះមហាក្សត្រ','ព្រះជន្មព្រះមហាក្សត្រ',"King's Birthday","King's Birthday",'国王诞辰','国王诞辰'],
+ visak:['ពិធីបុណ្យវិសាខបូជា','វិសាខបូជា','Visak Bochea Day','Visak Bochea','卫塞节（佛诞）','卫塞节'],
+ plow:['ព្រះរាជពិធីច្រត់ព្រះនង្គ័ល','ច្រត់ព្រះនង្គ័ល','Royal Ploughing Ceremony','Royal Ploughing','御耕节','御耕节'],
+ may20:['ទិវាជាតិនៃការចងចាំ','ទិវាចងចាំ','National Day of Remembrance','Day of Remembrance','全国纪念日','纪念日'],
+ child:['ទិវាកុមារអន្តរជាតិ','ទិវាកុមារ',"International Children's Day","Children's Day",'国际儿童节','儿童节'],
+ queen:['ព្រះរាជពិធីបុណ្យចម្រើនព្រះជន្ម សម្ដេចព្រះមហាក្សត្រី ព្រះវររាជមាតា','ព្រះជន្មព្រះវររាជមាតា',"Queen Mother's Birthday","Queen Mother's Birthday",'太后诞辰','太后诞辰'],
+ vin:['ចូលព្រះវស្សា','ចូលព្រះវស្សា','Start of Buddhist Lent','Buddhist Lent begins','结夏安居','结夏'],
+ kanben:['ថ្ងៃកាន់បិណ្ឌទី១','កាន់បិណ្ឌ','First day of Kan Ben','Kan Ben','亡人节斋期首日','斋期首日'],
+ pchum:['ពិធីបុណ្យភ្ជុំបិណ្ឌ','ភ្ជុំបិណ្ឌ','Pchum Ben Festival','Pchum Ben','亡人节','亡人节'],
+ const:['ទិវាប្រកាសរដ្ឋធម្មនុញ្ញ','ទិវារដ្ឋធម្មនុញ្ញ','Constitution Day','Constitution Day','宪法日','宪法日'],
+ teacher:['ទិវាគ្រូបង្រៀនពិភពលោក','ទិវាគ្រូ',"World Teachers' Day","Teachers' Day",'世界教师节','教师节'],
+ vout:['ចេញព្រះវស្សា','ចេញព្រះវស្សា','End of Buddhist Lent','Buddhist Lent ends','解夏','解夏'],
+ oct15:['ទិវាប្រារព្ធពិធីគោរពព្រះវិញ្ញាណក្ខន្ធ ព្រះបរមរតនកោដ្ឋ','ទិវាព្រះបរមរតនកោដ្ឋ','Commemoration Day of King Father Norodom Sihanouk','King Father Day','西哈努克太皇纪念日','太皇纪念日'],
+ coron:['ព្រះរាជពិធីគ្រងព្រះបរមរាជសម្បត្តិ','គ្រងរាជសម្បត្តិ',"King's Coronation Day",'Coronation Day','国王登基纪念日','登基纪念日'],
+ indep:['ពិធីបុណ្យឯករាជ្យជាតិ','បុណ្យឯករាជ្យ','Independence Day','Independence Day','独立日','独立日'],
+ water:['ព្រះរាជពិធីបុណ្យអុំទូក បណ្ដែតប្រទីប និងសំពះព្រះខែ អកអំបុក','បុណ្យអុំទូក','Water Festival','Water Festival','送水节','送水节'],
+ human:['ទិវាសិទ្ធិមនុស្សអន្តរជាតិ','ទិវាសិទ្ធិមនុស្ស','International Human Rights Day','Human Rights Day','国际人权日','人权日'],
+ xmas:['បុណ្យណូអែល','បុណ្យណូអែល','Christmas Day','Christmas','圣诞节','圣诞节'],
+ peace:['ទិវាសន្តិភាពនៅកម្ពុជា','ទិវាសន្តិភាព','Peace Day in Cambodia','Peace Day','柬埔寨和平日','和平日']};
+const hName=(id,l,short)=>{const r=HN[id];return r?r[(l==='en'?2:l==='zh'?4:0)+(short?1:0)]:id};
+/* 'h' = public holiday (red), 'o' = observance or festival */
+const SOLAR=[['newyear','01-01','h'],['jan7','01-07','h'],['valentine','02-14','o'],['women','03-08','h'],
+ ['kny','04-14','h'],['kny','04-15','h'],['kny','04-16','h'],['labour','05-01','h'],['king','05-14','h'],['may20','05-20','o'],
+ ['child','06-01','o'],['queen','06-18','h'],['const','09-24','h'],['teacher','10-05','o'],['oct15','10-15','h'],['coron','10-29','h'],
+ ['indep','11-09','h'],['human','12-10','o'],['xmas','12-25','o'],['peace','12-29','h']];
+/* [id, lunar months, lunar day indexes (0 = 1កើត, 15 = 1រោច), type] */
+const LUNAR=[['meak',[2],[14],'o'],['visak',[5],[14],'h'],['plow',[5],[18],'h'],['vin',[7,13],[15],'o'],['kanben',[9],[15],'o'],
+ ['pchum',[9],[28,29],'h'],['pchum',[10],[0],'h'],['vout',[10],[14],'o'],['water',[11],[13,14,15],'h']];
+/* Chinese New Year (春节) follows the Chinese calendar, so its dates are listed */
+const CNY={2010:'02-14',2011:'02-03',2012:'01-23',2013:'02-10',2014:'01-31',2015:'02-19',2016:'02-08',2017:'01-28',2018:'02-16',2019:'02-05',2020:'01-25',2021:'02-12',2022:'02-01',2023:'01-22',2024:'02-10',2025:'01-29',2026:'02-17',2027:'02-06',2028:'01-26',2029:'02-13',2030:'02-03',2031:'01-23',2032:'02-11',2033:'01-31',2034:'02-19',2035:'02-08',2036:'01-28',2037:'02-15',2038:'02-04',2039:'01-24',2040:'02-12'};
+const HOLNAMES=Object.keys(HN).map(id=>[id,HN[id][0]]);
+const holC={},hOrd=(a,b)=>(a.t==='h'?0:1)-(b.t==='h'?0:1);
+function holsYear(y){if(holC[y])return holC[y];const out={},a=D(y,0,1),b=D(y+1,0,1),add=(n,id,t)=>{if(n>=a&&n<b)(out[n]=out[n]||[]).push({id,name:HN[id][0],t})};
+  for(const [id,md,t] of SOLAR){const [m,d]=md.split('-').map(Number);add(D(y,m-1,d),id,t)}
+  if(CNY[y]){const [m,d]=CNY[y].split('-').map(Number);add(D(y,m-1,d),'cny','o')}
+  for(const r of T){if(r[0]<a-31||r[0]>=b)continue;for(const [id,ms,ds,t] of LUNAR)if(ms.includes(r[1]))for(const d of ds)if(d<r[2])add(r[0]+d,id,t)}
+  for(const k in out)out[k].sort(hOrd);
   return holC[y]=out}
 const holsOn=n=>S.cfg.hol?(holsYear(ymd(n)[0])[n]||[]).filter(h=>!S.cfg.hide.includes(h.id)):[];
 const normM=m=>m>11?7:m;
@@ -792,12 +841,12 @@ function applyLook(){const c=S.cfg,r=document.documentElement,st=r.style;
 function render(){
   const c=S.cfg;
   $('#tline').textContent=`ថ្ងៃនេះ៖ ថ្ងៃ${WD[new Date(TODAY*864e5).getUTCDay()]} ${fullLunar(TODAY)}`;
-  $('#mtitle').textContent=`${SM[vm]} ${kn(vy)}`;$('#men').textContent=`${EN[vm]} ${vy}`;
+  $('#mtitle').textContent=mTitle(c.lang,vy,vm);$('#men').textContent=c.lang2.map(l=>mTitle(l,vy,vm)).join(' · ');$('#men').hidden=!c.lang2.length;
   const first=D(vy,vm,1),last=D(vy,vm+1,1)-1,l1=lunar(first),l2=lunar(last),Y=yearInfo(first+14);
-  $('#mly').innerHTML=`<b>ខែ${esc(LM[l1.m])}${l1.m!==l2.m?' – '+esc(LM[l2.m]):''}</b><br>ឆ្នាំ${esc(Y.an)} ${esc(Y.sak)} · ព.ស. ${esc(kn(Y.be))}`;
+  $('#mly').innerHTML=`<b>${c.lang==='en'?'':'ខែ'}${esc(lunMonths(c.lang,l1.m,l2.m))}</b><br>${esc(yLine(c.lang,Y,kn))}`;
   for(const b of $('#q-ws').children)b.setAttribute('aria-pressed',String(+b.dataset.v===c.ws));
   const wd=[0,1,2,3,4,5,6].map(i=>(i+c.ws)%7);
-  $('#wk').innerHTML=wd.map(i=>`<div class="${i===0?'s':''}" title="${WD[i]}">${WD[i]}</div>`).join('');
+  $('#wk').innerHTML=wd.map(i=>`<div class="${i===0?'s':''}" title="${WD[i]}">${esc(wkName(c.lang,i))}${c.lang2.length?`<small>${esc(c.lang2.map(l=>wkName(l,i,1)).join(' '))}</small>`:''}</div>`).join('');
   const start=first-((new Date(first*864e5).getUTCDay()-c.ws+7)%7),rows=Math.ceil((last-start+1)/7);
   let h='';
   for(let n=start;n<start+rows*7;n++){const [,m,d]=ymd(n),dw=new Date(n*864e5).getUTCDay(),L=lunar(n),hs=holsOn(n),es=evsOn(n),sl=c.sila&&isSila(L);
@@ -805,7 +854,7 @@ function render(){
     const lab=`${d} ${SM[m]} ${lday(L)} ខែ${LM[L.m]}${hs.length?' · '+hs.map(x=>x.name).join(', '):''}${es.length?' · '+es.length+' ព្រឹត្តិការណ៍':''}`;
     h+=`<button class="${cls}" data-n="${n}" aria-label="${esc(lab)}"${n===sel?' aria-current="date"':''}><span class="g">${kn(d)}</span>`+
       (c.lunar?`<span class="l">${sl?moon(L):''}<span>${lday(L).replace(/(កើត|រោច)/,'<wbr>$1')}</span></span>`:(sl?`<span class="l">${moon(L)}</span>`:''))+
-      hs.slice(0,1).map(x=>`<span class="hn">${esc(x.name)}</span>`).join('')+
+      hs.slice(0,1).map(x=>`<span class="hn">${esc(hName(x.id,c.lang))}</span>`).join('')+
       es.slice(0,hs.length?1:2).map(e=>`<span class="chip" style="--c:${e.color}">${esc(e.title)}</span>`).join('')+
       (es.length>(hs.length?1:2)?`<span class="l">+${kn(es.length-(hs.length?1:2))}</span>`:'')+
       (es.length||hs.length?`<span class="dots">${hs.length?'<i class="dot" style="--c:var(--red)"></i>':''}${es.slice(0,3).map(e=>`<i class="dot" style="--c:${e.color}"></i>`).join('')}</span>`:'')+
@@ -813,10 +862,16 @@ function render(){
   $('#days').innerHTML=h;
   renderSide();renderUp()}
 
-function renderSide(){const n=sel,[y,m,d]=ymd(n),dw=new Date(n*864e5).getUTCDay(),L=lunar(n),hs=holsOn(n),es=evsOn(n);
-  $('#s-date').textContent=`ថ្ងៃ${WD[dw]} ទី${kn(d)} ${SM[m]} ${kn(y)}`;
+/* month title and full date in each language */
+const mTitle=(l,y,m)=>l==='en'?`${EN[m]} ${y}`:l==='zh'?`${y}年${m+1}月`:`${SM[m]} ${kn(y)}`;
+const wkName=(l,i,short)=>l==='en'?WDSH.en[i][0]+WDSH.en[i].slice(1).toLowerCase():l==='zh'?(short?WDSH.zh[i]:WDL.zh[i]):short?WDSH.km[i]:WD[i];
+function dStr(l,n){const [y,m,d]=ymd(n),dw=new Date(n*864e5).getUTCDay();
+  return l==='en'?`${WDL.en[dw]}, ${d} ${EN[m]} ${y}`:l==='zh'?`${y}年${m+1}月${d}日 ${WDL.zh[dw]}`:`ថ្ងៃ${WD[dw]} ទី${kn(d)} ${SM[m]} ${kn(y)}`}
+function renderSide(){const c=S.cfg,n=sel,[y,m,d]=ymd(n),L=lunar(n),hs=holsOn(n),es=evsOn(n);
+  $('#s-date').textContent=dStr(c.lang,n);
+  $('#s-alt').textContent=c.lang2.map(l=>dStr(l,n)).join('\n');$('#s-alt').hidden=!c.lang2.length;
   $('#s-lun').textContent=fullLunar(n);
-  $('#s-tags').innerHTML=(isSila(L)?`<span class="tag sl">ថ្ងៃសីល</span>`:'')+hs.map(x=>`<span class="tag">${esc(x.name)}</span>`).join('');
+  $('#s-tags').innerHTML=(isSila(L)?`<span class="tag sl">ថ្ងៃសីល</span>`:'')+hs.map(x=>`<span class="tag">${esc(hName(x.id,c.lang))}${c.lang2.length?`<small> · ${esc(c.lang2.map(l=>hName(x.id,l)).join(' · '))}</small>`:''}</span>`).join('');
   $('#s-evs').innerHTML=es.map(e=>`<li><button class="ev" data-id="${esc(e.id)}" style="--c:${e.color}"><span><b>${e.time?esc(kn(e.time))+' · ':''}${esc(e.title)}</b>${e.rep?`<small>${esc(REPN[e.rep])}</small>`:''}${e.note?`<small>${esc(e.note)}</small>`:''}</span></button></li>`).join('');
   $('#s-empty').hidden=es.length>0;
   $('#b-add2').textContent=n===TODAY?'＋ បន្ថែមនៅថ្ងៃនេះ':`＋ បន្ថែមនៅថ្ងៃទី${kn(d)}`}
@@ -824,9 +879,9 @@ const REPN={l:'រៀងរាល់ឆ្នាំ តាមថ្ងៃចន�
 
 function renderUp(){const out=[];
   for(let n=TODAY;n<TODAY+75&&out.length<8;n++){const [,m,d]=ymd(n),L=lunar(n);
-    const seen=new Set();for(const h of holsOn(n)){if(seen.has(h.id))continue;seen.add(h.id);const prev=holsOn(n-1).some(x=>x.id===h.id);if(n>TODAY&&prev)continue;out.push({n,cls:h.t==='h'?'h':'',t:h.name,s:lday(L)+' ខែ'+LM[L.m]})}
+    const seen=new Set();for(const h of holsOn(n)){if(seen.has(h.id))continue;seen.add(h.id);const prev=holsOn(n-1).some(x=>x.id===h.id);if(n>TODAY&&prev)continue;out.push({n,cls:h.t==='h'?'h':'',t:hName(h.id,S.cfg.lang),s:lday(L)+' ខែ'+LM[L.m]})}
     for(const e of evsOn(n))out.push({n,cls:'',t:e.title,s:(e.time?kn(e.time)+' · ':'')+lday(L)+' ខែ'+LM[L.m],c:e.color})}
-  $('#up').innerHTML=out.slice(0,8).map(o=>{const [,m,d]=ymd(o.n);return `<li class="${o.cls}"><button data-n="${o.n}"><span class="when">${kn(d)}<small>${SM[m]}</small></span><span class="what">${o.c?`<i class="dot" style="--c:${o.c};display:inline-block;margin-inline-end:6px"></i>`:''}${esc(o.t)}<small>${o.n===TODAY?'ថ្ងៃនេះ · ':o.n===TODAY+1?'ស្អែក · ':''}${esc(o.s)}</small></span></button></li>`}).join('')||'<li class="empty">គ្មានអ្វីក្នុងរយៈពេល ៧៥ ថ្ងៃខាងមុខ</li>'}
+  $('#up').innerHTML=out.slice(0,8).map(o=>{const [,m,d]=ymd(o.n);return `<li class="${o.cls}"><button data-n="${o.n}"><span class="when">${kn(d)}<small>${esc(mShort(S.cfg.lang,m))}</small></span><span class="what">${o.c?`<i class="dot" style="--c:${o.c};display:inline-block;margin-inline-end:6px"></i>`:''}${esc(o.t)}<small>${o.n===TODAY?'ថ្ងៃនេះ · ':o.n===TODAY+1?'ស្អែក · ':''}${esc(o.s)}</small></span></button></li>`}).join('')||'<li class="empty">គ្មានអ្វីក្នុងរយៈពេល ៧៥ ថ្ងៃខាងមុខ</li>'}
 
 function go(n){const [y,m]=ymd(n);sel=n;const ch=y!==vy||m!==vm;vy=y;vm=m;if(ch)applyLook();render()}
 function shiftM(k){let m=vm+k,y=vy;while(m<0){m+=12;y--}while(m>11){m-=12;y++}if(y<1901||y>2099)return;vy=y;vm=m;const dim=D(y,m+1,1)-D(y,m,1);sel=D(y,m,Math.min(ymd(sel)[2],dim));applyLook();render();syncMonthUI()}
@@ -906,6 +961,7 @@ function syncForm(){const c=S.cfg;
     else if(el.type==='checkbox')el.checked=!!c[k];else if(document.activeElement!==el)el.value=c[k]}
   for(const b of $('#accs').querySelectorAll('.sw'))b.setAttribute('aria-pressed',b.dataset.c===c.accent);$('#c-acc').value=c.accent;
   for(const i of $('#hols').querySelectorAll('input'))i.checked=!c.hide.includes(i.dataset.h);
+  $('#c-lang2').innerHTML=LANGS.filter(l=>l!==c.lang).map(l=>`<label class="tog"><input type="checkbox" data-l2="${l}"${c.lang2.includes(l)?' checked':''}> ${LANGN[l]}</label>`).join('');
   $('#c-cute').checked=c.look==='cute';renderLooks();
   outs();bgThumbs();syncMonthUI()}
 let sliding=false,typing=false;
@@ -920,10 +976,11 @@ $('#drawer').addEventListener('click',e=>{const lk=e.target.closest('[data-look]
   const ut=e.target.closest('[data-ut]');if(ut){const t=S.cfg.themes.find(x=>x.id===ut.dataset.ut);if(t){setCfg(JSON.parse(JSON.stringify(t.v)));syncForm()}return}
   const ux=e.target.closest('[data-utx]');if(ux){if(!ux.dataset.ok){ux.dataset.ok=1;ux.textContent='លុប?';setTimeout(()=>{if(ux.isConnected){delete ux.dataset.ok;ux.textContent='×'}},3500);return}
     setCfg({themes:S.cfg.themes.filter(x=>x.id!==ux.dataset.utx)});syncForm();toast('បានលុបរចនាប័ទ្ម','ត្រឡប់វិញ',()=>$('#c-undo').click());return}
-  const sb=e.target.closest('.seg button');if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;setCfg({[k]:k==='ws'?+v:v});syncForm();return}
+  const sb=e.target.closest('.seg button');if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;setCfg(k==='lang'?{lang:v,lang2:S.cfg.lang2.filter(x=>x!==v)}:{[k]:k==='ws'?+v:v});syncForm();return}
   const ac=e.target.closest('#accs .sw');if(ac){setCfg({accent:ac.dataset.c});syncForm()}});
 $('#accs').addEventListener('input',e=>{if(e.target.id==='c-acc'){if(!sliding){pushU();sliding=true}setCfg({accent:e.target.value},false)}});
 $('#accs').addEventListener('change',e=>{if(e.target.id==='c-acc'){sliding=false;syncForm()}});
+$('#c-lang2').addEventListener('change',e=>{const l=e.target.dataset.l2;if(!l)return;const a=S.cfg.lang2.filter(x=>x!==l);if(e.target.checked)a.push(l);setCfg({lang2:LANGS.filter(x=>a.includes(x))})});
 $('#hols').addEventListener('change',e=>{const id=e.target.dataset.h;if(!id)return;const hide=S.cfg.hide.filter(x=>x!==id);if(!e.target.checked)hide.push(id);setCfg({hide})});
 function setBg(b){const k=mkey(vy,vm);if($('#c-month').checked){setCfg({mbg:{...S.cfg.mbg,[k]:b}})}else{setCfg({bg:b})}syncMonthUI();bgThumbs()}
 $('#bgs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)setBg(PRESETS[+b.dataset.p])};
@@ -978,18 +1035,18 @@ let PW=1500,PH=1000,Uu=1,PU=10/1500,CT=null;const LSIMGS='khmer-cal-imgs';
 /* CT = theme of the page being drawn (a page can have its own style) */
 const TH=()=>CT||DS.theme,thOf=p=>p&&p.own&&p.st?p.st:DS.theme;
 const BOLDF=new Set(['Kantumruy Pro','Battambang','Hanuman','Noto Sans Khmer','Noto Serif Khmer','Suwannaphum']),tw=()=>BOLDF.has(TH().tfont)?700:400;
-const WDS=['អា','ច','អ','ព','ព្រ','សុ','ស'],WDE=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const WDS=WDSH.km,WDE=WDSH.en;
 /* page sizes in cm: [key, label, width, height] */
 const SIZES=[['desk','ប្រតិទិនតុ 21 × 14',21,14],['desk2','តុវែង 25 × 12',25,12],['a5l','A5 ផ្ដេក',21,14.8],['a5p','A5 បញ្ឈរ',14.8,21],['a4l','A4 ផ្ដេក',29.7,21],['a4p','A4 បញ្ឈរ (ព្យួរ)',21,29.7],['a3p','A3 បញ្ឈរ (ព្យួរធំ)',29.7,42],['ltl','Letter ផ្ដេក',27.94,21.59],['ltp','Letter បញ្ឈរ',21.59,27.94],['sq20','ការ៉េ 20 × 20',20,20],['sq30','ការ៉េ 30 × 30',30,30],['custom','ទំហំផ្ទាល់ខ្លួន…',0,0]];
-const PKEYS=['primary','gold','red','paper','font','tfont','orn','cell','band','cover','wd','npos','en','adj'];
-const PDEF={font:'Kantumruy Pro',tfont:'Moul',orn:'leaf',cell:'plain',band:'soft',cover:'ribbon',wd:'long',npos:'c',en:false,adj:false};
+const PKEYS=['primary','gold','red','paper','font','tfont','orn','cell','band','cover','wd','npos','adj'];
+const PDEF={font:'Kantumruy Pro',tfont:'Moul',orn:'leaf',cell:'plain',band:'soft',cover:'ribbon',wd:'long',npos:'c',adj:false};
 const DTHEMES=[
  {n:'ខៀវ និងមាស',primary:'#1e74d0',gold:'#c58b2a',red:'#e0242f',paper:'#ffffff'},
  {n:'ក្រហម និងមាស',primary:'#b3122e',gold:'#c58b2a',red:'#d81b60',paper:'#fffaf2',orn:'flower'},
  {n:'គួរឱ្យស្រឡាញ់',primary:'#ec4f93',gold:'#ffa94d',red:'#f0397a',paper:'#fff7fb',orn:'cute',tfont:'Kantumruy Pro',cell:'bubble',cover:'pill'},
  {n:'មេឃខៀវខ្ចី',primary:'#3b82c4',gold:'#f2a65a',red:'#e5484d',paper:'#f5f9ff',orn:'cute',tfont:'Kantumruy Pro',cell:'bubble',band:'solid',cover:'pill',wd:'short'},
- {n:'ទំនើប',primary:'#1f2937',gold:'#e4572e',red:'#e4572e',paper:'#ffffff',orn:'none',tfont:'Kantumruy Pro',cell:'lines',band:'line',cover:'clean',wd:'short',npos:'tl',en:true,adj:true},
- {n:'ធម្មជាតិ',primary:'#2f6f4f',gold:'#b8892b',red:'#d6452c',paper:'#f7f9f2',orn:'leaf',tfont:'Hanuman',cell:'grid',cover:'clean',en:true},
+ {n:'ទំនើប',primary:'#1f2937',gold:'#e4572e',red:'#e4572e',paper:'#ffffff',orn:'none',tfont:'Kantumruy Pro',cell:'lines',band:'line',cover:'clean',wd:'short',npos:'tl',adj:true},
+ {n:'ធម្មជាតិ',primary:'#2f6f4f',gold:'#b8892b',red:'#d6452c',paper:'#f7f9f2',orn:'leaf',tfont:'Hanuman',cell:'grid',cover:'clean'},
  {n:'ផ្កាឈូក',primary:'#cf3a78',gold:'#b97d2c',red:'#d6202c',paper:'#fff8fa',orn:'flower',cell:'bubble',band:'solid',cover:'pill'},
  {n:'បេតិកភណ្ឌ',primary:'#7a1f2b',gold:'#b8912f',red:'#c0392b',paper:'#fbf6ea',orn:'frame',cell:'grid',band:'solid',cover:'ribbon'},
  {n:'រាត្រី',primary:'#9db8ff',gold:'#f3c96b',red:'#ff7a8a',paper:'#121a2e',orn:'frame',tfont:'Kantumruy Pro',cell:'grid',band:'line',cover:'clean',adj:true},
@@ -999,7 +1056,7 @@ const DTHEMES=[
  {n:'ផ្ការំដួល',primary:'#8a6d1d',gold:'#5f9a5a',red:'#c8482c',paper:'#fffcf2',orn:'romdoul',tfont:'Hanuman',cell:'plain',band:'line',cover:'clean'},
  {n:'ពណ៌ទឹក',primary:'#5b6cd6',gold:'#f08fb5',red:'#e5484d',paper:'#ffffff',orn:'wash',tfont:'Kantumruy Pro',cell:'bubble',band:'soft',cover:'pill',wd:'short'},
  {n:'លំនាំរាជ',primary:'#1e3a8a',gold:'#c58b2a',red:'#c8102e',paper:'#fbfaf6',orn:'pattern',cell:'grid',band:'solid',cover:'ribbon'},
- {n:'រលកសមុទ្រ',primary:'#0f6e8c',gold:'#f2a65a',red:'#e4572e',paper:'#f7fbfc',orn:'wave',tfont:'Kantumruy Pro',cell:'lines',band:'line',cover:'clean',wd:'short',npos:'tl',en:true},
+ {n:'រលកសមុទ្រ',primary:'#0f6e8c',gold:'#f2a65a',red:'#e4572e',paper:'#f7fbfc',orn:'wave',tfont:'Kantumruy Pro',cell:'lines',band:'line',cover:'clean',wd:'short',npos:'tl'},
  {n:'ប្រាសាទអង្គរ',primary:'#9a4a1c',gold:'#e39a4b',red:'#c8102e',paper:'#fff7ec',orn:'temple',cell:'lines',band:'soft',cover:'ribbon'},
  {n:'មេឃផ្កាយ',primary:'#a9c1ff',gold:'#f3c96b',red:'#ff7a8a',paper:'#141b33',orn:'stars',tfont:'Kantumruy Pro',cell:'bubble',band:'line',cover:'clean',adj:true}];
 const SHAPES=['circle','ring','heart','star','square'];
@@ -1052,6 +1109,18 @@ const cur=()=>VP[pi];
 const dk=n=>TH().digits==='km'?String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]):String(n);
 const kmd=n=>String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]);
 const dLday=L=>L.d<15?dk(L.d+1)+'កើត':dk(L.d-14)+'រោច';
+/* calendar text of the page being drawn, in its theme's main language (lang) and extra languages (lang2) */
+const mLabel=p=>p.label||mName(TH().lang,p.m);
+const mExtra=(l,m)=>l==='en'?EN[m].toUpperCase():mName(l,m);
+const wdNames=(l,style)=>style==='short'?WDSH[l]:WDL[l];
+const yTitle=(l,y)=>l==='en'?`Calendar ${y}`:l==='zh'?`${y}年日历`:'ប្រតិទិនឆ្នាំ '+dk(y);
+/* "14–16 April: " style date prefix for the notes under the calendar */
+function dPre(l,s,e,m){const a=ymd(s)[2],b=e>s?ymd(e)[2]:0;
+  return l==='en'?`${a}${b?'–'+b:''} ${ENS[m]}: `:l==='zh'?`${m+1}月${a}${b?'–'+b:''}日：`:`${dk(a)}${b?'–'+dk(b):''} ${SM[m]} ៖ `}
+/* moon on sila days: f full, n new, r/l right/left half */
+const silaK=L=>L.d===14?'f':L.d===L.len-1?'n':L.d===7?'r':L.d===22?'l':'';
+function moonC(c,k,cx,cy,r,col){c.save();c.fillStyle=c.strokeStyle=col;c.lineWidth=Math.max(1,r*.24);c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);
+  if(k==='f')c.fill();else{c.stroke();if(k!=='n'){c.beginPath();c.arc(cx,cy,r,k==='r'?-Math.PI/2:Math.PI/2,k==='r'?Math.PI/2:Math.PI*1.5);c.closePath();c.fill()}}c.restore()}
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const tint=(h,a)=>{const [r,g,b]=hexRgb(h);return `rgba(${r},${g},${b},${a})`};
 const lum=h=>{const [r,g,b]=hexRgb(h);return (r*.299+g*.587+b*.114)/255};
@@ -1097,8 +1166,12 @@ function geom(el,im,w,h){const s=Math.max(w/el.naturalWidth,h/el.naturalHeight)*
 function drawPhoto(c,im,x,y,w,h,r,ed){const T=TH();c.save();rr(c,x,y,w,h,r);c.clip();
   const I=im&&imgOf(im);
   if(I&&I.ready){const g=geom(I.el,im,w,h);c.drawImage(I.el,x+g.dx,y+g.dy,g.dw,g.dh)}
+  else if(T.plain){/* "no background": an empty frame stays plain paper; only the editor shows a dashed outline */
+    c.fillStyle=T.paper;c.fillRect(x,y,w,h);
+    if(ed){c.setLineDash([14*Uu,10*Uu]);c.lineWidth=3*Uu;c.strokeStyle=tint(T.primary,.4);rr(c,x+8*Uu,y+8*Uu,w-16*Uu,h-16*Uu,Math.max(0,r-8*Uu));c.stroke();c.setLineDash([]);
+      c.fillStyle=tint(T.primary,.6);c.font=`600 ${Math.round(Math.min(36*Uu,w/12))}px "${T.font}","Kantumruy Pro","Noto Sans SC",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(I&&!I.failed?'កំពុងផ្ទុក…':'＋ ដាក់រូបភាព (មិនចាំបាច់)',x+w/2,y+h/2)}}
   else{const gr=c.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,tint(T.primary,.16));gr.addColorStop(1,tint(T.gold,.24));c.fillStyle='#fff';c.fillRect(x,y,w,h);c.fillStyle=gr;c.fillRect(x,y,w,h);
-    if(ed){c.fillStyle=tint(T.primary,.75);c.font=`600 ${Math.round(Math.min(40*Uu,w/11))}px "${T.font}","Kantumruy Pro"`;c.textAlign='center';c.textBaseline='middle';c.fillText(I&&!I.failed?'កំពុងផ្ទុក…':'＋ ចុចដើម្បីដាក់រូបភាព',x+w/2,y+h/2)}}
+    if(ed){c.fillStyle=tint(T.primary,.75);c.font=`600 ${Math.round(Math.min(40*Uu,w/11))}px "${T.font}","Kantumruy Pro","Noto Sans SC",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(I&&!I.failed?'កំពុងផ្ទុក…':'＋ ចុចដើម្បីដាក់រូបភាព',x+w/2,y+h/2)}}
   c.restore()}
 function shape(c,k,cx,cy,r,fill){c.save();c.fillStyle=fill;c.strokeStyle=fill;c.lineWidth=Math.max(3,r*.13);c.beginPath();
   if(k==='circle'||k==='ring')c.arc(cx,cy,r*(k==='ring'?.92:1),0,Math.PI*2);
@@ -1203,15 +1276,17 @@ function fitText(c,t,max){if(c.measureText(t).width<=max)return t;while(t.length
 function goldGrad(c,y0,y1){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff3c4');g.addColorStop(.55,'#f1c35b');g.addColorStop(1,'#c58b2a');return g}
 const holD=n=>(holsYear(ymd(n)[0])[n]||[]).filter(h=>!S.cfg.hide.includes(h.id));
 function notesFor(p){const T=TH(),dark=lum(T.paper)<.5,y=DS.year,m=p.m,first=D(y,m,1),dim=D(y,m+1,1)-first,out=[],last={};
-  for(let i=0;i<dim;i++){const n=first+i;for(const h of holD(n)){const r=last[h.id];if(r&&r.e===n-1)r.e=n;else{last[h.id]={s:n,e:n,name:h.name,t:h.t};out.push(last[h.id])}}}
-  const L=out.map(r=>({k:r.s,c:r.t==='h'?T.red:dark?'#b8b8b8':'#8a7f7a',t:`${dk(ymd(r.s)[2])}${r.e>r.s?'–'+dk(ymd(r.e)[2]):''} ${SM[m]} ៖ ${r.name}`}));
-  for(const [k,v] of Object.entries(DS.days)){if(!v.note)continue;const n=fromIso(k);if(n<first||n>=first+dim)continue;L.push({k:n+.5,c:v.fill||T.primary,t:`${dk(ymd(n)[2])} ${SM[m]} ៖ ${v.note}`})}
+  for(let i=0;i<dim;i++){const n=first+i;for(const h of holD(n)){const r=last[h.id];if(r&&r.e===n-1)r.e=n;else{last[h.id]={s:n,e:n,id:h.id,t:h.t};out.push(last[h.id])}}}
+  /* one language: the full name; more languages: short names side by side */
+  const ex=T.lang2.length,nm=id=>ex?[T.lang,...T.lang2].map(l=>hName(id,l,true)).join(' · '):hName(id,T.lang);
+  const L=out.map(r=>({k:r.s,c:r.t==='h'?T.red:dark?'#b8b8b8':'#8a7f7a',t:dPre(T.lang,r.s,r.e,m)+nm(r.id)}));
+  for(const [k,v] of Object.entries(DS.days)){if(!v.note)continue;const n=fromIso(k);if(n<first||n>=first+dim)continue;L.push({k:n+.5,c:v.fill||T.primary,t:dPre(T.lang,n,n,m)+v.note})}
   L.sort((a,b)=>a.k-b.k);
   for(const l of String(p.extra||'').split('\n'))if(l.trim())L.push({k:1e9,c:dark?'#e6e6e6':'#555555',t:l.trim()});
   return L}
 
 /* ---------- painters: one layout code path draws to the canvas and to PowerPoint ---------- */
-const fnt=o=>`${o.b?700:400} ${Math.round(o.s*10)/10}px "${o.f||TH().font}","Kantumruy Pro"`;
+const fnt=o=>`${o.b?700:400} ${Math.round(o.s*10)/10}px "${o.f||TH().font}","Kantumruy Pro","Noto Sans SC",sans-serif`;
 function cvP(c,only){const P={L:'',ok:()=>!only||only.has(P.L),
   text(t,x,y,w,h,o){if(!P.ok()||!t)return;c.save();c.font=fnt(o);c.textBaseline='middle';const al=o.al||'left';c.textAlign=al;let s=String(t);if(o.fit)s=fitText(c,s,w);
     c.fillStyle=o.grad?goldGrad(c,y+h*.08,y+h*.92):o.col;if(o.sh){c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=o.s*.3;c.shadowOffsetY=o.s*.04}
@@ -1219,6 +1294,7 @@ function cvP(c,only){const P={L:'',ok:()=>!only||only.has(P.L),
   rect(x,y,w,h,o){if(!P.ok())return;c.save();rr(c,x,y,w,h,o.r||0);if(o.fill){c.globalAlpha=o.op??1;c.fillStyle=o.fill;c.fill()}if(o.line){c.globalAlpha=o.lop??1;c.lineWidth=o.lw||2;c.strokeStyle=o.line;c.stroke()}c.restore()},
   line(x1,y1,x2,y2,o){if(!P.ok())return;c.save();c.globalAlpha=o.op??1;c.strokeStyle=o.col;c.lineWidth=o.lw||2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore()},
   mark(k,cx,cy,r,fill){if(P.ok())shape(c,k,cx,cy,r,fill)},
+  moon(k,cx,cy,r,col){if(P.ok())moonC(c,k,cx,cy,r,col)},
   photo(im,x,y,w,h,r,ed){if(P.ok())drawPhoto(c,im,x,y,w,h,r,ed)},
   raster(fn){if(P.ok()){c.save();fn(c);c.restore()}}};return P}
 const XI=v=>Math.round(v*PU*1000)/1000,PT=px=>Math.round(px*PU*72*10)/10,HX=c=>c.slice(1).toUpperCase(),TR=op=>Math.round((1-(op??1))*100);
@@ -1230,13 +1306,16 @@ function shp(s,k,x,y,w,h,fill,op=1){const o={x:XI(x),y:XI(y),w:XI(w),h:XI(h)};
   if(k==='square')o.rectRadius=XI(Math.min(w,h)*.15);s.addShape(SHN[k]||'ellipse',o)}
 function ppP(s){const P={L:'',
   text(t,x,y,w,h,o){if(!t)return;let v=String(t);if(o.fit){mctx.font=fnt(o);v=fitText(mctx,v,w)}
-    s.addText(v,{x:XI(x),y:XI(y),w:XI(w),h:XI(h),margin:0,valign:'middle',align:o.al||'left',wrap:false,fit:'none',fontFace:o.f||TH().font,fontSize:PT(o.s),color:HX(o.grad?'#f1c35b':o.col),bold:!!o.b,
+    s.addText(v,{x:XI(x),y:XI(y),w:XI(w),h:XI(h),margin:0,valign:'middle',align:o.al||'left',wrap:false,fit:'none',fontFace:zhOnly(v)?'Noto Sans SC':o.f||TH().font,fontSize:PT(o.s),color:HX(o.grad?'#f1c35b':o.col),bold:!!o.b,
       ...(o.sh?{shadow:{type:'outer',color:'000000',opacity:.45,blur:Math.max(1,PT(o.s*.3)),offset:Math.max(.5,PT(o.s*.04)),angle:90}}:{})})},
   rect(x,y,w,h,o){const q={x:XI(x),y:XI(y),w:XI(w),h:XI(h),fill:o.fill?{color:HX(o.fill),transparency:TR(o.op)}:{type:'none'},line:o.line?{color:HX(o.line),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.lop)}:{type:'none'}};
     if(o.r)q.rectRadius=XI(Math.min(o.r,w/2,h/2));s.addShape(o.r?'roundRect':'rect',q)},
   line(x1,y1,x2,y2,o){s.addShape('line',{x:XI(Math.min(x1,x2)),y:XI(Math.min(y1,y2)),w:XI(Math.abs(x2-x1)),h:XI(Math.abs(y2-y1)),line:{color:HX(o.col),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.op)}})},
   mark(k,cx,cy,r,fill){shp(s,k,cx-r,cy-r,2*r,2*r,fill)},
-  photo(im,x,y,w,h,r){if(im&&imgOf(im).ready)s.addImage({data:photoData(im,w,h,r,2,true),x:XI(x),y:XI(y),w:XI(w),h:XI(h)});else P.rect(x,y,w,h,{fill:TH().primary,op:.14,r})},
+  /* half moons: an outline circle plus a half disc ("delay" shape, flipped for the left half) */
+  moon(k,cx,cy,r,col){shp(s,k==='f'?'circle':'ring',cx-r,cy-r,2*r,2*r,col);
+    if(k==='r'||k==='l')s.addShape('flowChartDelay',{x:XI(k==='r'?cx:cx-r),y:XI(cy-r),w:XI(r),h:XI(2*r),fill:{color:HX(col)},line:{type:'none'},flipH:k==='l'})},
+  photo(im,x,y,w,h,r){if(im&&imgOf(im).ready)s.addImage({data:photoData(im,w,h,r,2,true),x:XI(x),y:XI(y),w:XI(w),h:XI(h)});else if(!TH().plain)P.rect(x,y,w,h,{fill:TH().primary,op:.14,r})},
   raster(fn){const [cv,c]=cv2(PW,PH,1);fn(c);s.addImage({data:cv.toDataURL('image/png'),x:0,y:0,w:XI(PW),h:XI(PH)})}};return P}
 
 /* ---------- calendar page: default block positions come from the layout, the user can move any block ---------- */
@@ -1246,7 +1325,7 @@ function gridDef(p){const T=TH(),lay=p.frame?layoutOf(p):'full',bot=PH-95*Uu;let
   else{y0=Math.round(60*Uu);if(lay==='side'){x=80;w=880}else if(lay==='left'){x=540;w=880}else{x=80;w=PW-160}}
   const BY=y0+145*Uu,RB=bot-(T.notes?95*Uu:0);
   if(lay==='side'||lay==='left'){const fy=BY+30*Uu;F=[lay==='side'?1010:70,fy,420,Math.max(120,bot-125*Uu-fy)];yr={x:lay==='side'?1430:70,al:lay==='side'?'right':'left'}}
-  const mw=measure(`${tw()} ${76*Uu}px "${T.tfont}","Kantumruy Pro"`,p.label||SM[p.m]),yw=measure(`700 ${64*Uu}px "${T.font}","Kantumruy Pro"`,dk(DS.year))+30*Uu;
+  const mw=measure(`${tw()} ${76*Uu}px "${T.tfont}","Kantumruy Pro","Noto Sans SC",sans-serif`,mLabel(p)),yw=measure(`700 ${64*Uu}px "${T.font}","Kantumruy Pro","Noto Sans SC",sans-serif`,dk(DS.year))+30*Uu;
   return {lay,photo:F,fr,yal:yr?yr.al:'right',head:[x,y0,w,145*Uu],year:yr?[yr.al==='right'?yr.x-yw:yr.x,BY-77*Uu,yw,80*Uu]:[x+w-mw-28*Uu-yw,y0+48*Uu,yw,80*Uu],grid:[x,BY,w,RB-BY],notes:[x,RB+12*Uu,w,135*Uu]}}
 function gridGeo(p){const g=gridDef(p),b=p.box||{};for(const k of ['head','year','grid','notes'])if(b[k])g[k]=b[k];if(g.photo&&b.photo)g.photo=b.photo;return g}
 const wkSet=T=>new Set(T.wkend==='none'?[]:T.wkend==='sunsat'?[0,6]:[0]);
@@ -1256,31 +1335,40 @@ function drawGridP(P,p,ed,stage){const T=TH(),g=gridGeo(p),hid=p.hide||[],y=DS.y
   const first=D(y,m,1),dim=D(y,m+1,1)-first,l1=lunar(first),l2=lunar(first+dim-1),Y=yearInfo(first+14);
   P.L='head';
   if(!hid.includes('head')){const [hx,hy,hw,hh]=g.head,k=hh/(145*Uu),u=Uu*k;
-    P.text(`${LM[l1.m]}${l1.m!==l2.m?' – '+LM[l2.m]:''}`,hx+4*k,hy+36*u,hw*.55,44*u,{s:30*u,b:true,col:T.primary});
-    P.text(`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,hx+4*k,hy+82*u,hw*.55,32*u,{s:22*u,col:mute});
-    const mn=p.label||SM[m],ms=76*u,mw=measure(`${tw()} ${ms}px "${T.tfont}","Kantumruy Pro"`,mn),my=hy+88*u;
+    P.text(lunMonths(T.lang,l1.m,l2.m),hx+4*k,hy+36*u,hw*.55,44*u,{s:30*u,b:true,col:T.primary,fit:true});
+    P.text(yLine(T.lang,Y,dk),hx+4*k,hy+82*u,hw*.55,32*u,{s:22*u,col:mute,fit:true});
+    const mn=mLabel(p),ms=76*u,mw=measure(`${tw()} ${ms}px "${T.tfont}","Kantumruy Pro","Noto Sans SC",sans-serif`,mn),my=hy+88*u;
     P.text(mn,hx+hw-mw-40*u,my-50*u,mw+40*u,100*u,{s:ms,f:T.tfont,b:tw()===700,col:T.primary,al:'right'});
-    if(T.en)P.text(EN[m].toUpperCase(),hx+hw-420*u,hy+2*u,420*u,24*u,{s:18*u,b:true,col:mute,al:'right'})}
+    if(T.lang2.length)P.text(T.lang2.map(l=>mExtra(l,m)).join('  ·  '),hx+hw-520*u,hy-4*u,520*u,30*u,{s:21*u,b:true,col:mute,al:'right',fit:true})}
   if(!hid.includes('year')){const [yx,yy,yw,yh]=g.year;P.text(dk(y),yx,yy,yw,yh,{s:yh*.8,b:true,col:T.gold,al:g.yal})}
   P.L='table';
-  if(!hid.includes('grid')){const [x,BY,w,gh]=g.grid,cw=w/7,bh=Math.min(58*Uu,gh*.12),kb=bh/(58*Uu),RY=BY+bh+9*Uu*kb,RB=BY+gh,big=Math.max(1,w/880);
-    const ws=T.ws==='mon'?1:0,wk=wkSet(T),names=T.wd==='short'?WDS:T.wd==='en'?WDE:WD,solid=T.band==='solid',onP=lum(T.primary)>.62?'#1a1a1a':'#ffffff',br=14*Uu*kb;
+  if(!hid.includes('grid')){const [x,BY,w,gh]=g.grid,cw=w/7,ex=T.lang2,bh0=58*Uu*(ex.length?1.45:1),bh=Math.min(bh0,gh*(ex.length?.17:.12)),kb=bh/bh0,RY=BY+bh+9*Uu*kb,RB=BY+gh,big=Math.max(1,w/880);
+    const ws=T.ws==='mon'?1:0,wk=wkSet(T),names=wdNames(T.lang,T.wd),solid=T.band==='solid',onP=lum(T.primary)>.62?'#1a1a1a':'#ffffff',br=14*Uu*kb;
     if(T.band==='soft')P.rect(x,BY,w,bh,{fill:T.primary,op:dark?.22:.13,r:br});else if(solid)P.rect(x,BY,w,bh,{fill:T.primary,r:br});else if(T.band==='line')P.line(x,BY+bh-1.5*Uu,x+w,BY+bh-1.5*Uu,{col:T.primary,lw:3*Uu});
-    let wsz=(T.wd==='en'?20:T.wd==='short'?25:23)*Uu*Math.min(kb*big,1.6);const mx=Math.max(...names.map(n=>measure(fnt({s:wsz,b:true}),n)));if(mx>cw*.88)wsz*=cw*.88/mx;
-    for(let i=0;i<7;i++){const d=(i+ws)%7;P.text(names[d],x+cw*i,BY,cw,bh,{s:wsz,b:true,col:solid?onP:wk.has(d)?T.red:T.primary,al:'center'})}
-    const sd=(new Date(first*864e5).getUTCDay()-ws+7)%7,rows=Math.ceil((sd+dim)/7),rh=(RB-RY)/rows,tl=T.npos==='tl',pad=Math.min(12*Uu,cw*.1);
-    const fs=Math.min(46*Uu*big,rh*(tl?.4:.46),cw*.4)*T.nscale,ls=Math.min(19*Uu*big,rh*.19,cw*.16),gl={col:T.primary,lw:1.5*Uu,op:dark?.35:.22};
+    let wsz=(T.lang==='en'&&T.wd==='short'?20:T.wd==='short'?25:23)*Uu*Math.min(kb*big,1.6);const mx=Math.max(...names.map(n=>measure(fnt({s:wsz,b:true}),n)));if(mx>cw*.88)wsz*=cw*.88/mx;
+    /* extra languages: a second, smaller line of short weekday names under the main one */
+    const exN=ex.length?[0,1,2,3,4,5,6].map(d=>ex.map(l=>WDSH[l][d]).join(' ')):null;let esz=wsz*.66;
+    if(exN){const m2=Math.max(...exN.map(n=>measure(fnt({s:esz}),n)));if(m2>cw*.9)esz*=cw*.9/m2}
+    for(let i=0;i<7;i++){const d=(i+ws)%7,cl=solid?onP:wk.has(d)?T.red:T.primary;
+      P.text(names[d],x+cw*i,BY+(exN?bh*.04:0),cw,exN?bh*.56:bh,{s:wsz,b:true,col:cl,al:'center'});if(exN)P.text(exN[d],x+cw*i,BY+bh*.56,cw,bh*.38,{s:esz,col:cl,al:'center'})}
+    const sd=(new Date(first*864e5).getUTCDay()-ws+7)%7,rows=Math.ceil((sd+dim)/7),rh=(RB-RY)/rows,tl=T.npos==='tl',pad=Math.min(12*Uu,cw*.1),HN=T.hn&&rh>=56*Uu;
+    const fs=Math.min(46*Uu*big,rh*(tl&&HN?.36:tl||HN?.4:.46),cw*.4)*T.nscale,ls=Math.min(19*Uu*big,rh*.19,cw*.16),hz=Math.min(ls*.88,cw*.14),gl={col:T.primary,lw:1.5*Uu,op:dark?.35:.22};
     if(T.cell==='grid'){for(let r=0;r<=rows;r++)P.line(x,RY+rh*r,x+w,RY+rh*r,gl);for(let i=0;i<=7;i++)P.line(x+cw*i,RY,x+cw*i,RY+rh*rows,gl)}
     else if(T.cell==='lines')for(let r=0;r<=rows;r++)P.line(x,RY+rh*r,x+w,RY+rh*r,gl);
-    const fade=mix(ink,T.paper,.6),fadeM=mix(mute,T.paper,.5),nf=`700 ${Math.round(fs)}px "${T.font}","Kantumruy Pro"`;
+    const fade=mix(ink,T.paper,.6),fadeM=mix(mute,T.paper,.5),nf=`700 ${Math.round(fs)}px "${T.font}","Kantumruy Pro","Noto Sans SC",sans-serif`;
     for(let ix=0;ix<rows*7;ix++){const n=first-sd+ix,inM=n>=first&&n<first+dim;if(!inM&&!T.adj)continue;
       const col=ix%7,row=ix/7|0,X=x+cw*col,Y0=RY+rh*row,dw=(col+ws)%7,dd=ymd(n)[2],st=inM?DS.days[iso(n)]||{}:{},hol=inM&&holD(n).some(h=>h.t==='h'),ds=dk(dd);
       if(T.cell==='bubble'&&inM)P.rect(X+5*Uu*kb,Y0+4*Uu*kb,cw-10*Uu*kb,rh-8*Uu*kb,{fill:T.primary,op:dark?.14:.07,r:Math.min(18*Uu,rh*.3)});
       let nc=!inM?fade:st.color||(hol||wk.has(dw)?T.red:ink);
-      const cx=tl?X+pad+measure(nf,ds)/2:X+cw/2,cy=tl?Y0+pad*.6+fs*.8:Y0+rh*(T.lunar?.4:.5);
+      const cx=tl?X+pad+measure(nf,ds)/2:X+cw/2,cy=tl?Y0+pad*.6+fs*.8:Y0+rh*(HN?(T.lunar?.33:.4):(T.lunar?.4:.5));
       if(st.shape){P.mark(st.shape,cx,cy,fs*.78,st.fill||T.red);if(!st.color&&st.shape!=='ring')nc='#ffffff'}
       if(tl)P.text(ds,X+pad,cy-fs*.75,cw-2*pad,fs*1.5,{s:fs,b:true,col:nc});else P.text(ds,X,cy-fs*.75,cw,fs*1.5,{s:fs,b:true,col:nc,al:'center'});
-      if(T.lunar){const ly=tl?cy+fs*.5+ls*1.1:cy+fs*.5+rh*.17;P.text(dLday(lunar(n)),tl?X+pad:X,ly-ls*.8,tl?cw-2*pad:cw,ls*1.6,{s:ls,col:inM?mute:fadeM,al:tl?'left':'center'})}
+      const LD=lunar(n),sk=inM&&T.sila?silaK(LD):'',mr=ls*.36,ly=tl?cy+fs*(HN?.42:.5)+ls*(HN?.75:1.1):cy+fs*.5+rh*(HN?.11:.17);
+      if(T.lunar){const lt=dLday(LD);P.text(lt,tl?X+pad:X,ly-ls*.8,tl?cw-2*pad:cw,ls*1.6,{s:ls,col:inM?mute:fadeM,al:tl?'left':'center'});
+        if(sk){const lw=measure(fnt({s:ls}),lt);P.moon(sk,tl?X+pad+lw+mr*1.8:X+cw/2-lw/2-mr*1.8,ly,mr,mute)}}
+      else if(sk)P.moon(sk,tl?X+pad+mr:X+cw/2,ly,mr*1.2,mute);
+      /* the holiday's short name along the bottom of the cell, in the main language */
+      if(HN&&inM){const hh=holD(n)[0];if(hh)P.text(hName(hh.id,T.lang,true),tl?X+pad:X+3*Uu,Y0+rh-hz*(tl?1.42:1.65),tl?cw-2*pad:cw-6*Uu,hz*1.6,{s:hz,col:hh.t==='h'?T.red:mute,al:tl?'left':'center',fit:true})}
       if(stage&&inM)cells.push({x:X,y:Y0,w:cw,h:rh,ds:iso(n)})}}
   P.L='notes';
   if(T.notes&&!hid.includes('notes')){const [nx0,ny,nw,nh]=g.notes,lh=30*Uu,per=Math.max(1,Math.floor((nh-10*Uu)/lh)),all=notesFor(p),two=all.length>per&&nw>=500,L=all.slice(0,per*(two?2:1)),half=two?Math.ceil(L.length/2):L.length,colW=two?nw/2:nw;
@@ -1294,14 +1382,14 @@ const yearGeo=p=>{const b=p.box||{};return {head:b.head||[0,35*Uu,PW,148*Uu],gri
 function drawYearP(P,p,stage){const T=TH(),y=DS.year,dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a',Y=yearInfo(D(y,5,1)),g=yearGeo(p),hid=p.hide||[];
   P.L='corners';if(T.orn!=='none')P.raster(c=>corners(c,T.orn));
   P.L='head';if(!hid.includes('head')){const [hx,hy,hw,hh]=g.head,u=Uu*hh/(148*Uu);
-    P.text(p.title||'ប្រតិទិនឆ្នាំ '+dk(y),hx,hy,hw,120*u,{s:64*u,f:T.tfont,b:tw()===700,col:T.primary,al:'center'});
-    P.text(`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,hx,hy+112*u,hw,36*u,{s:24*u,col:mute,al:'center'})}
+    P.text(p.title||yTitle(T.lang,y),hx,hy,hw,120*u,{s:64*u,f:T.tfont,b:tw()===700,col:T.primary,al:'center'});
+    P.text(yLine(T.lang,Y,dk),hx,hy+112*u,hw,36*u,{s:24*u,col:mute,al:'center'})}
   P.L='table';if(hid.includes('grid'))return;
   const [gx,gy,gw,gh]=g.grid,cols=gw>=gh*1.45?4:gw<gh*.55?2:3,rws=12/cols,mw=gw/cols,mh=gh/rws,pd=Math.min(16*Uu,mw*.05);
-  const ws=T.ws==='mon'?1:0,wk=wkSet(T),names=T.wd==='en'?WDE.map(s=>s[0]):WDS,onP=lum(T.primary)>.62?'#1a1a1a':'#ffffff';
+  const ws=T.ws==='mon'?1:0,wk=wkSet(T),names=T.lang==='en'?WDE.map(s=>s[0]):WDSH[T.lang],onP=lum(T.primary)>.62?'#1a1a1a':'#ffffff';
   for(let m=0;m<12;m++){const X=gx+mw*(m%cols)+pd,Yt=gy+mh*(m/cols|0)+pd,W=mw-2*pd,H=mh-2*pd,cc=W/7,nH=Math.min(46*Uu,H*.17),wH=Math.min(30*Uu,H*.11),rH=(H-nH-wH)/6;
     if(T.cell==='bubble')P.rect(X-pd*.5,Yt-pd*.5,W+pd,H+pd,{fill:T.primary,op:dark?.12:.06,r:16*Uu});else if(T.cell==='grid'||T.cell==='lines')P.rect(X-pd*.5,Yt-pd*.5,W+pd,H+pd,{line:T.primary,lw:1.5*Uu,lop:dark?.35:.25,r:8*Uu});
-    P.text(SM[m],X+4*Uu,Yt,W*.62,nH,{s:nH*.56,b:true,col:T.primary});if(T.en)P.text(EN[m].slice(0,3).toUpperCase(),X+W*.5,Yt,W*.5-4*Uu,nH,{s:nH*.4,b:true,col:mute,al:'right'});
+    P.text(mName(T.lang,m),X+4*Uu,Yt,W*.58,nH,{s:nH*.56,b:true,col:T.primary,fit:true});if(T.lang2.length)P.text(T.lang2.map(l=>l==='en'?ENS[m].toUpperCase():mName(l,m)).join(' '),X+W*.42,Yt,W*.58-4*Uu,nH,{s:nH*.4,b:true,col:mute,al:'right',fit:true});
     const solid=T.band==='solid';if(T.band==='soft')P.rect(X,Yt+nH,W,wH,{fill:T.primary,op:dark?.2:.12,r:wH*.3});else if(solid)P.rect(X,Yt+nH,W,wH,{fill:T.primary,r:wH*.3});else if(T.band==='line')P.line(X,Yt+nH+wH,X+W,Yt+nH+wH,{col:T.primary,lw:1.5*Uu});
     const wsz=Math.min(wH*.56,cc*.5);for(let i=0;i<7;i++){const d=(i+ws)%7;P.text(names[d],X+cc*i,Yt+nH,cc,wH,{s:wsz,b:true,col:solid?onP:wk.has(d)?T.red:T.primary,al:'center'})}
     const first=D(y,m,1),dim=D(y,m+1,1)-first,sd=(new Date(first*864e5).getUTCDay()-ws+7)%7,fs=Math.min(rH*.56,cc*.42)*T.nscale;
@@ -1313,7 +1401,7 @@ function drawYearP(P,p,stage){const T=TH(),y=DS.year,dark=lum(T.paper)<.5,ink=da
 const photoBox=p=>(p.box&&p.box.photo)||[0,0,PW,PH];
 const fullBox=b=>b[0]<=1&&b[1]<=1&&b[0]+b[2]>=PW-1&&b[1]+b[3]>=PH-1;
 let coverBox=null;
-function coverGeo(p){const T=TH(),st=T.cover,title=p.title,sub=p.sub||kmd(DS.year),ff=s=>`${tw()} ${s}px "${T.tfont}","Kantumruy Pro"`,bh0=(title?222:140)*Uu;
+function coverGeo(p){const T=TH(),st=T.cover,title=p.title,sub=p.sub||kmd(DS.year),ff=s=>`${tw()} ${s}px "${T.tfont}","Kantumruy Pro","Noto Sans SC",sans-serif`,bh0=(title?222:140)*Uu;
   let ys=88*Uu,ts=44*Uu,bh=bh0,bw,bx,by;if(st==='bar'){bw=PW;bx=0;by=PH-bh-60*Uu}else{bw=Math.max(460*Uu,measure(ff(ys),sub)+140*Uu,title?measure(ff(ts),title)+140*Uu:0);bx=PW/2-bw/2;by=PH-bh-70*Uu}
   const ob=p.box&&p.box.banner;if(ob)[bx,by,bw,bh]=ob;const k=bh/bh0,u=Uu*k;ys*=k;ts*=k;
   const tc=st==='ribbon'?'#ffe7a6':st==='pill'?T.primary:st==='bar'?(lum(T.primary)>.62?'#1a1a1a':'#ffffff'):'#ffffff';
@@ -1331,7 +1419,7 @@ function coverText(P,g){const T=TH(),b=tw()===700,sh=g.st==='clean';
   P.text(g.sub,g.bx,g.yy-g.ys*.65,g.bw,g.ys*1.3,{s:g.ys,f:T.tfont,b,col:g.yc,al:'center',sh,grad:g.st==='ribbon'})}
 function photoUnder(c,p,ed){const pb=photoBox(p);if(!fullBox(pb)){c.fillStyle=TH().paper;c.fillRect(0,0,PW,PH)}drawPhoto(c,p.img,...pb,p.pr??0,ed)}
 function drawCover(c,p,ed){photoUnder(c,p,ed);ovl(c);if((p.hide||[]).includes('banner'))return;const g=coverGeo(p);coverBack(c,g);coverText(cvP(c),g)}
-function badgeGeo(p){const T=TH(),t=p.label||SM[p.m],st=T.cover;let s=(st==='clean'?64:52)*Uu,w=measure(`${tw()} ${s}px "${T.tfont}","Kantumruy Pro"`,t)+76*Uu,h=104*Uu,mg=60*Uu,x=p.badge[1]==='l'?mg:PW-mg-w,y=p.badge[0]==='b'?PH-mg-h:mg;
+function badgeGeo(p){const T=TH(),t=mLabel(p),st=T.cover;let s=(st==='clean'?64:52)*Uu,w=measure(`${tw()} ${s}px "${T.tfont}","Kantumruy Pro","Noto Sans SC",sans-serif`,t)+76*Uu,h=104*Uu,mg=60*Uu,x=p.badge[1]==='l'?mg:PW-mg-w,y=p.badge[0]==='b'?PH-mg-h:mg;
   const ob=p.box&&p.box.badge;let u=Uu;if(ob){const k=ob[3]/h;[x,y,w,h]=ob;s*=k;u*=k}return {t,st,s,w,h,x,y,u}}
 function badgeBack(c,g){const T=TH(),{x,y,w,h,u}=g;
   if(g.st==='pill'){rr(c,x,y,w,h,h/2);c.fillStyle=T.primary;c.fill();c.lineWidth=5*u;c.strokeStyle='#ffffff';c.stroke()}
@@ -1340,7 +1428,7 @@ function badgeBack(c,g){const T=TH(),{x,y,w,h,u}=g;
 function badgeText(P,g){const T=TH();P.text(g.t,g.x,g.y+4*g.u,g.w,g.h,{s:g.s,f:T.tfont,b:tw()===700,col:g.st==='ribbon'?'#f1c35b':g.st==='bar'&&lum(T.primary)>.62?'#1a1a1a':'#ffffff',al:'center',grad:g.st==='ribbon',sh:g.st==='clean'})}
 function drawPhotoPage(c,p,ed){photoUnder(c,p,ed);ovl(c);if(p.badge==='none')return;const g=badgeGeo(p);badgeBack(c,g);badgeText(cvP(c),g)}
 function drawEls(c,p,stage){for(const e of p.els){c.save();
-  if(e.t==='text'){const lines=e.text.split('\n'),lh=e.size*1.5;c.font=`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro"`;const w=Math.max(30,...lines.map(l=>c.measureText(l).width)),h=lines.length*lh;
+  if(e.t==='text'){const lines=e.text.split('\n'),lh=e.size*1.5;c.font=`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro","Noto Sans SC",sans-serif`;const w=Math.max(30,...lines.map(l=>c.measureText(l).width)),h=lines.length*lh;
     if(stage)B.set(e.id,[e.x,e.y,w,h]);c.fillStyle=e.color;c.textBaseline='middle';c.textAlign=e.align;const ax=e.align==='center'?e.x+w/2:e.align==='right'?e.x+w:e.x;
     if(e.shadow){c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=e.size*.25;c.shadowOffsetY=e.size*.05}lines.forEach((l,i)=>c.fillText(l,ax,e.y+lh*(i+.5)))}
   else if(e.t==='img'){if(stage)B.set(e.id,[e.x,e.y,e.w,e.h]);c.globalAlpha=e.op;const I=imgOf(elRef(e));c.save();rr(c,e.x,e.y,e.w,e.h,e.r);c.clip();
@@ -1379,7 +1467,11 @@ function buildPgrid(){const th=Math.round(360*PH/PW);$('#pgrid').innerHTML=VP.ma
 function markPg(){for(const b of $('#pgrid').children)b.setAttribute('aria-current',String(+b.dataset.i===pi))}
 function goPage(i){if(i<0||i>=VP.length)return;pi=i;dsel={t:'page'};markPg();renderProps();drawStage()}
 function fontsReady(){const fs=new Set([DS.theme.font,DS.theme.tfont,'Moul','Kantumruy Pro']);for(const p of DS.pages){if(p.own&&p.st){fs.add(p.st.font);fs.add(p.st.tfont)}for(const e of p.els)if(e.t==='text')fs.add(e.font)}
-  return Promise.all([...fs].flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 40px "${f}"`,'កខគ ២០២៧ SUN').catch(()=>{}))))}
+  /* Chinese text: load the Noto Sans SC pieces that hold every Chinese character the calendar can draw */
+  const zh=[DS.theme,...DS.pages.filter(p=>p.own&&p.st).map(p=>p.st)].some(T=>T.lang==='zh'||T.lang2.includes('zh'))||DS.pages.some(p=>p.els.some(e=>e.t==='text'&&CJK.test(e.text)));
+  return Promise.all([...[...fs].flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 40px "${f}"`,'កខគ ២០២៧ SUN').catch(()=>{}))),
+    ...(zh?[400,700].map(w=>document.fonts.load(`${w} 40px "Noto Sans SC"`,ZH_TXT).catch(()=>{})):[])])}
+const ZH_TXT=[...new Set([...ZM,...WDL.zh,...ANL.zh,...Object.values(HN).flatMap(r=>[r[4],r[5]]),'年佛历日历月：0123456789'].join(''))].join('');
 const redrawFonts=()=>fontsReady().then(()=>{drawStage();dirtyAll()});
 function relayoutAll(){const keep=cur();relayout();const i=VP.indexOf(keep);if(i>=0)pi=i;buildPgrid()}
 
@@ -1411,9 +1503,10 @@ function changed(r,k){if(r==='fmt')return applyFmt(k);const p=cur();
   if(r==='page'&&k==='lay'){p.box={};relayoutAll();renderProps()}
   if(r==='page'&&k==='badge'&&p.box)delete p.box.badge;
   if(r==='page'&&k==='m'){relayoutAll();renderProps()}
-  if(r==='theme'){dirtyAll();if(k==='font'||k==='tfont')redrawFonts()}else if(r==='day'){VP.forEach((q,i)=>{if(paperPg(q))markDirty(i)})}else markDirty(pi);
+  if(r==='theme'){dirtyAll();if(k==='font'||k==='tfont'||k==='lang'||k==='lang2')redrawFonts()}else if(r==='day'){VP.forEach((q,i)=>{if(paperPg(q))markDirty(i)})}else markDirty(pi);
   if(r==='el'&&k==='font')redrawFonts();drawStage();saveDesign()}
 function setF(f,v,push){const [r,k]=f.split('.');if(push)pushDU();const o=tgt(r,true);if(!o)return;if(r==='page'&&k==='m')v=clamp(v,0,11,0)|0;o[k]=v;
+  if(r==='theme'&&k==='lang')o.lang2=o.lang2.filter(x=>x!==v);
   if(r==='day'){if(k==='fill'&&v&&!o.shape)o.shape='circle';if(!o.shape&&!o.note&&!o.color&&!o.fill)delete DS.days[dsel.ds]}
   changed(r,k)}
 $('#rail').onclick=e=>{const b=e.target.closest('[data-rt]');if(!b)return;RT=b.dataset.rt;if(dsel.t!=='page'){dsel={t:'page'};drawStage()}renderProps();$('#props').scrollTop=0};
@@ -1490,6 +1583,7 @@ function themeH(k){const p=cur(),T=tTheme();
   ${S.cfg.dthemes.length?`<p class="note">រចនាប័ទ្មរបស់ខ្ញុំ</p><div class="tiles">${S.cfg.dthemes.map(t=>`<span class="tilew">${tileH(`data-a="udt" data-v="${esc(t.id)}"`,ornThumb(t.v.orn,t.v),esc(t.name))}<button type="button" class="tilex" data-a="udtx" data-v="${esc(t.id)}" aria-label="លុប ${esc(t.name)}">×</button></span>`).join('')}</div>`:''}
   <div class="row"><input type="text" id="p-tname" maxlength="30" placeholder="ឈ្មោះរចនាប័ទ្មរបស់អ្នក" style="flex:1 1 140px;width:auto"><button type="button" class="btn sm" data-a="udtsave">＋ រក្សាទុក</button></div>`),bg:()=>secH('bg','🖼 ផ្ទៃក្រោយទំព័រ',`
   <div class="tiles">${ORNL.map(([k,n])=>tileH(`data-set="theme.orn" data-v="${k}"`,ornThumb(k,T),n)).join('')}</div>
+  ${chkH('theme.plain','ស៊ុមរូបដែលគ្មានរូប ទុកជាក្រដាសទទេ (មិនមានពណ៌ផ្ទៃក្រោយ)')}
   <div class="pgap"><p class="note">ឬដាក់រូបភាពរបស់អ្នកជាផ្ទៃក្រោយទំព័រប្រតិទិន</p><div class="row"><button type="button" class="btn sm" data-a="pick" data-v="tbg">⬆ ${T.bgImg?'ប្ដូររូបភាព':'ដាក់រូបភាព'}</button>${T.bgImg?'<button type="button" class="btn sm" data-a="rmtbg">លុប</button>':''}</div>${T.bgImg?rangeH('theme.bgOp','ភាពច្បាស់នៃរូបផ្ទៃក្រោយ',.05,1,.01):''}</div>
   <div class="pgap"><p class="note">ស៊ុមលើទំព័ររូបថត និងគម្រប (PNG ផ្ទៃថ្លា)</p><div class="row"><button type="button" class="btn sm" data-a="pick" data-v="tov">⬆ ${T.ovImg?'ប្ដូរស៊ុម':'ដាក់ស៊ុម'}</button>${T.ovImg?'<button type="button" class="btn sm" data-a="rmtov">លុប</button>':''}</div></div>`),thm:()=>secH('thm','✏️ ពណ៌ និងអក្សរ',`
   <div class="cgrid"><label class="row"><input type="color" data-f="theme.primary"> ពណ៌ចម្បង</label><label class="row"><input type="color" data-f="theme.gold"> ពណ៌មាស</label><label class="row"><input type="color" data-f="theme.red"> ពណ៌ថ្ងៃបុណ្យ</label><label class="row"><input type="color" data-f="theme.paper"> ពណ៌ក្រដាស</label></div>
@@ -1497,16 +1591,52 @@ function themeH(k){const p=cur(),T=tTheme();
   <label class="f">អក្សរទូទៅ<select data-f="theme.font">${fontOpts}</select></label>
   ${optH('theme.cover','គម្រប និងស្លាកឈ្មោះខែ',[['ribbon','បូមាស'],['pill','មូល'],['clean','ស្អាត'],['bar','របារ']])}`)};
   return sc+parts[k]()}
-function calH(){return secH('cal',dsel.t==='page'?'📅 ក្រឡាប្រតិទិន':'',`
+/* ---------- templates: page structure (front photo page + back calendar page, or one page), with or without photos and backgrounds ---------- */
+const TPLS=[
+ {n:'មុខរូបថត · ក្រោយប្រតិទិនមានរូប',s:'pair',l:'auto',c:true},
+ {n:'មុខរូបថត · ក្រោយប្រតិទិនគ្មានរូប',s:'pair',l:'full',c:true},
+ {n:'មួយទំព័រ មានរូបភាព',s:'single',l:'auto',c:true},
+ {n:'មួយទំព័រ គ្មានរូបភាព',s:'single',l:'full',c:false},
+ {n:'គ្មានផ្ទៃក្រោយ ទាំងមុខ និងក្រោយ',s:'pair',l:'full',c:true,plain:true},
+ {n:'គ្មានផ្ទៃក្រោយ ប្រតិទិនតែម្យ៉ាង',s:'single',l:'full',c:false,plain:true}];
+const tplOn=t=>{const f=DS.fmt,T=DS.theme;return f.struct===t.s&&f.layout===t.l&&f.cover===t.c&&T.plain===!!t.plain&&(!t.plain||T.orn==='none')};
+/* small picture of a template: the front and back pages side by side, or a single page */
+function tplThumb(t){const T=DS.theme,key=['tpl',t.s,t.l,!!t.plain,T.primary,T.gold,T.red,T.paper,T.orn].join();if(thumbC.has(key))return thumbC.get(key);
+  const cv=document.createElement('canvas');cv.width=480;cv.height=320;const c=cv.getContext('2d');c.scale(2,2);
+  const paper=t.plain?'#ffffff':T.paper,dark=lum(paper)<.5;c.fillStyle='#e6e9ef';c.fillRect(0,0,240,160);
+  const photo=(x,y,w,h)=>{if(t.plain){c.setLineDash([3,3]);c.strokeStyle=tint(T.primary,.35);c.lineWidth=1;c.strokeRect(x+.5,y+.5,w-1,h-1);c.setLineDash([])}
+    else{const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,tint(T.primary,.6));g.addColorStop(1,tint(T.gold,.7));c.fillStyle=g;c.fillRect(x,y,w,h);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(x,y+h);c.lineTo(x+w*.35,y+h*.45);c.lineTo(x+w*.6,y+h*.75);c.lineTo(x+w*.8,y+h*.55);c.lineTo(x+w,y+h);c.fill()}};
+  const page=(x,y,w,h,front)=>{c.save();c.shadowColor='rgba(0,0,0,.2)';c.shadowBlur=6;c.shadowOffsetY=2;c.fillStyle=paper;c.fillRect(x,y,w,h);c.restore();
+    c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+    if(front){photo(x,y,w,h);c.fillStyle=T.primary;rr(c,x+5,y+h-14,30,9,4);c.fill()}
+    else{if(!t.plain&&T.orn!=='none'){c.fillStyle=tint(T.primary,.13);c.beginPath();c.arc(x,y,20,0,Math.PI*2);c.arc(x+w,y+h,24,0,Math.PI*2);c.fill()}
+      const pw=t.l==='full'?0:w*.33;if(pw)photo(x+w-pw-5,y+15,pw,h-21);const gx=x+6,gw=w-12-(pw?pw+5:0);
+      c.fillStyle=T.primary;c.fillRect(gx,y+6,gw*.45,5);c.fillStyle=tint(T.primary,.25);c.fillRect(gx,y+15,gw,4);
+      for(let r=0;r<5;r++)for(let k=0;k<7;k++){c.beginPath();c.arc(gx+gw*(k+.5)/7,y+25+r*(h-31)/4.6,1.5,0,Math.PI*2);c.fillStyle=k===0?T.red:dark?'#bbbbbb':'#8a8a8a';c.fill()}}
+    c.restore()};
+  if(t.s==='pair'){page(10,38,106,72,true);page(124,38,106,72,false);c.fillStyle='#8a8f99';c.font='600 10px "Kantumruy Pro",sans-serif';c.textAlign='center';c.fillText('មុខ',63,128);c.fillText('ក្រោយ',177,128)}
+  else page(45,18,150,104,false);
+  const url=cv.toDataURL();thumbC.set(key,url);return url}
+function tplH(){return secH('tpl','📑 គំរូប្រតិទិន',`<p class="note">ជ្រើសរបៀបរៀបទំព័រ ៖ មុខ (រូបថត) និងក្រោយ (ប្រតិទិន) ឬមួយទំព័រក្នុងមួយខែ មានឬគ្មានរូបភាព។</p>
+  <div class="tiles tw">${TPLS.map((t,i)=>tileH(`data-a="tpl" data-v="${i}" aria-pressed="${tplOn(t)}"`,tplThumb(t),t.n)).join('')}</div>
+  <p class="note">“គ្មានផ្ទៃក្រោយ” ទុកទំព័រជាក្រដាសសសុទ្ធ គ្មានលំនាំ និងគ្មានពណ៌ក្នុងស៊ុមរូប ដើម្បីបោះពុម្ពលើក្រដាសដែលមានលំនាំស្រាប់ ឬដាក់ផ្ទៃក្រោយខ្លួនឯងក្នុង Canva។ ពណ៌ អក្សរ និងរចនាប័ទ្ម ប្ដូរបាននៅផ្ទាំងផ្សេងទៀត។</p>`)}
+function applyTpl(t){pushDU();const f=DS.fmt;f.struct=t.s;f.layout=t.l;f.cover=t.c;
+  for(const T of [DS.theme,...DS.pages.filter(p=>p.own&&p.st).map(p=>p.st)]){T.plain=!!t.plain;if(t.plain){T.orn='none';T.bgImg=null;T.ovImg=null;T.paper='#ffffff';if(T.cover==='clean'||T.cover==='ribbon')T.cover='pill'}}
+  for(const p of DS.pages)if(p.type==='grid'){p.lay='';p.frame=true;p.box={}}
+  dsel={t:'page'};applyFmt('tpl');redrawFonts();toast(`បានប្រើគំរូ “${t.n}”`,'ត្រឡប់វិញ',()=>$('#d-undo').click())}
+function calH(){const T=tTheme();return secH('cal',dsel.t==='page'?'📅 ក្រឡាប្រតិទិន':'',`
+  <div class="grp"><p class="gl">ភាសាលើប្រតិទិន <small>(ឈ្មោះខែ ថ្ងៃ និងថ្ងៃបុណ្យ)</small></p>${segH('theme.lang',[['km','ខ្មែរ'],['en','English'],['zh','中文']])}
+    <p class="note">បន្ថែមភាសា</p><div class="row">${LANGS.filter(l=>l!==T.lang).map(l=>`<label class="tog"><input type="checkbox" data-l2="${l}"${T.lang2.includes(l)?' checked':''}> ${LANGN[l]}</label>`).join('')}</div></div>
   ${optH('theme.cell','ក្រឡាថ្ងៃ',[['plain','ធម្មតា'],['bubble','ប្រអប់មូល'],['lines','បន្ទាត់'],['grid','ក្រឡា']])}
   ${optH('theme.band','ជួរឈ្មោះថ្ងៃ',[['soft','ស្រាល'],['solid','ពណ៌ដិត'],['line','បន្ទាត់'],['none','គ្មាន']])}
-  ${optH('theme.wd','ឈ្មោះថ្ងៃ',[['long','អាទិត្យ'],['short','អា'],['en','SUN']])}
+  ${optH('theme.wd','ឈ្មោះថ្ងៃ',[['long',WDL[T.lang][0]],['short',WDSH[T.lang][0]]])}
   ${optH('theme.npos','ទីតាំងលេខថ្ងៃ',[['c','កណ្ដាល'],['tl','ជ្រុងលើឆ្វេង']])}
   ${rangeH('theme.nscale','ទំហំលេខថ្ងៃ',.7,1.4,.01)}
   ${optH('theme.ws','សប្ដាហ៍ចាប់ផ្ដើមពី',[['sun','អាទិត្យ'],['mon','ចន្ទ']])}
   ${optH('theme.wkend','ថ្ងៃពណ៌ក្រហម',[['sun','អាទិត្យ'],['sunsat','សៅរ៍ និងអាទិត្យ'],['none','ថ្ងៃបុណ្យប៉ុណ្ណោះ']])}
   ${optH('theme.digits','លេខថ្ងៃ',[['la','123'],['km','១២៣']])}
-  ${chkH('theme.lunar','បង្ហាញថ្ងៃចន្ទគតិក្រោមលេខ')}${chkH('theme.notes','បង្ហាញកំណត់ចំណាំថ្ងៃបុណ្យ')}${chkH('theme.en','បង្ហាញឈ្មោះខែជាអង់គ្លេស')}${chkH('theme.adj','បង្ហាញថ្ងៃខែមុន និងខែក្រោយ (ស្រាល)')}`)}
+  ${chkH('theme.lunar','បង្ហាញថ្ងៃចន្ទគតិក្រោមលេខ')}${chkH('theme.sila','បង្ហាញថ្ងៃសីល (រូបព្រះចន្ទ)')}${chkH('theme.hn','បង្ហាញឈ្មោះថ្ងៃបុណ្យក្នុងក្រឡាថ្ងៃ')}${chkH('theme.notes','បង្ហាញបញ្ជីថ្ងៃបុណ្យ និងកំណត់ចំណាំក្រោមប្រតិទិន')}${chkH('theme.adj','បង្ហាញថ្ងៃខែមុន និងខែក្រោយ (ស្រាល)')}
+  <p class="note">ថ្ងៃបុណ្យណាដែលបង្ហាញ ជ្រើសបាននៅ “ប្ដូររូបរាង › ថ្ងៃបុណ្យដែលបង្ហាញ” ក្នុងទំព័រប្រតិទិន។</p>`)}
 /* show / hide blocks of this page, and page tools */
 function showH(p){const hid=p.hide||[],ck=(k,l,on)=>`<label class="tog"><input type="checkbox" data-blk="${k}"${on?' checked':''}> ${l}</label>`;
   if(p.type==='grid')return `<p class="note">បង្ហាញលើទំព័រនេះ</p><div class="cgrid">${layoutOf(p)!=='full'||p.box.photo?ck('photo','រូបភាព',p.frame):''}${['head','year','grid','notes'].map(k=>ck(k,BLKN[k],!hid.includes(k))).join('')}</div>`;
@@ -1524,8 +1654,8 @@ const MOVEH='<p class="note">អូសដើម្បីផ្លាស់ទី
 function blkH(p,k){let h=headH(BLKN[k],'អូសដើម្បីផ្លាស់ទី · អូសការ៉េនៅជ្រុងដើម្បីប្ដូរទំហំ');
   if(k==='photo'){h+=photoH(!!p.img,'page')+`<div><p class="note">ពេលអូស</p>${actSeg('pmode',[['move','ផ្លាស់ទី និងប្ដូរទំហំស៊ុម'],['pan','រៀបរូបក្នុងស៊ុម']],dsel.pan?'pan':'move')}</div>`+rangeH('page.pr','ជ្រុងមូល',0,300,1)}
   else if(k==='banner')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40"></label><label class="f">ឆ្នាំ ឬពាក្យរង<input type="text" data-f="page.sub" maxlength="40" placeholder="${kmd(DS.year)}"></label>`;
-  else if(k==='badge')h+=`<label class="f">អត្ថបទលើស្លាក<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label><div><p class="note">ដាក់នៅជ្រុង</p>${segH('page.badge',[['bl','ក្រោមឆ្វេង'],['br','ក្រោមស្ដាំ'],['tl','លើឆ្វេង'],['tr','លើស្ដាំ']])}</div>`;
-  else if(k==='head')h+=p.type==='year'?`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40" placeholder="ប្រតិទិនឆ្នាំ ${esc(dk(DS.year))}"></label>`:`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label>`;
+  else if(k==='badge')h+=`<label class="f">អត្ថបទលើស្លាក<input type="text" data-f="page.label" maxlength="30" placeholder="${esc(mName(thOf(p).lang,p.m))}"></label><div><p class="note">ដាក់នៅជ្រុង</p>${segH('page.badge',[['bl','ក្រោមឆ្វេង'],['br','ក្រោមស្ដាំ'],['tl','លើឆ្វេង'],['tr','លើស្ដាំ']])}</div>`;
+  else if(k==='head')h+=p.type==='year'?`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40" placeholder="${esc(yTitle(thOf(p).lang,DS.year))}"></label>`:`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${esc(mName(thOf(p).lang,p.m))}"></label>`;
   else if(k==='notes')h+=`<label class="f">កំណត់ចំណាំបន្ថែម (មួយបន្ទាត់ម្ដង)<textarea data-f="page.extra" rows="2"></textarea></label>`;
   else if(k==='grid')h+='<p class="note">ចុចលើថ្ងៃណាមួយ ដើម្បីដាក់បេះដូង រង្វង់ ពណ៌ ឬកំណត់ចំណាំ។</p>'+calH();
   const canHide=HIDEABLE.includes(k)||k==='badge'||(k==='photo'&&p.type==='grid');
@@ -1549,11 +1679,11 @@ function renderProps(){const p=cur(),T=thOf(p);let h='';
   else if(dsel.t==='blk')h+=blkH(p,dsel.k);
   else if(RT==='page'){h+=`<h3 class="pt">📄 ${esc(pageName(p))}</h3><p class="note">ចុចលើផ្នែកណាមួយនៃទំព័រ (រូបភាព ចំណងជើង ឆ្នាំ ក្រឡាប្រតិទិន កំណត់ចំណាំ) ដើម្បីផ្លាស់ទី ប្ដូរទំហំ ឬលាក់វា។</p>`;
     if(p.type==='cover')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40"></label><label class="f">ឆ្នាំ ឬពាក្យរង<input type="text" data-f="page.sub" maxlength="40" placeholder="${kmd(DS.year)}"></label>`+photoH(!!p.img,'page');
-    else if(p.type==='year')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40" placeholder="ប្រតិទិនឆ្នាំ ${esc(dk(DS.year))}"></label>`;
-    else if(p.type==='photo')h+=photoH(!!p.img,'page')+`<div><p class="note">ស្លាកឈ្មោះខែ</p>${segH('page.badge',[['bl','ក្រោមឆ្វេង'],['br','ក្រោមស្ដាំ'],['tl','លើឆ្វេង'],['tr','លើស្ដាំ'],['none','លាក់']])}</div><label class="f">អត្ថបទលើស្លាក<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label>`;
+    else if(p.type==='year')h+=`<label class="f">ចំណងជើង<input type="text" data-f="page.title" maxlength="40" placeholder="${esc(yTitle(thOf(p).lang,DS.year))}"></label>`;
+    else if(p.type==='photo')h+=photoH(!!p.img,'page')+`<div><p class="note">ស្លាកឈ្មោះខែ</p>${segH('page.badge',[['bl','ក្រោមឆ្វេង'],['br','ក្រោមស្ដាំ'],['tl','លើឆ្វេង'],['tr','លើស្ដាំ'],['none','លាក់']])}</div><label class="f">អត្ថបទលើស្លាក<input type="text" data-f="page.label" maxlength="30" placeholder="${esc(mName(thOf(p).lang,p.m))}"></label>`;
     else if(p.type==='free')h+='<p class="note">ទំព័រទទេ — បន្ថែមអត្ថបទ រូបភាព ឬរូបរាង ពីរបារខាងលើ។</p>';
-    else h+=(p.frame&&layoutOf(p)!=='full'?photoH(!!p.img,'page'):'')+`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${SM[p.m]}"></label><label class="f">កំណត់ចំណាំបន្ថែម (មួយបន្ទាត់ម្ដង)<textarea data-f="page.extra" rows="2"></textarea></label><div class="pgap canv"><p class="note"><b>សម្រាប់ Canva</b> — ក្រឡាប្រតិទិនផ្ទៃថ្លា អាចដាក់លើគំរូ Canva របស់អ្នក ហើយអត្ថបទអាចបិទភ្ជាប់ ដើម្បីកែបាន។</p><div class="row">${downloads?'<button type="button" class="btn" data-a="layerpng">⬇ ក្រឡាប្រតិទិនថ្លា PNG</button>':''}<button type="button" class="btn" data-a="copytext">ចម្លងអត្ថបទខែនេះ</button></div></div>`;}
-  if(dsel.t==='page'){const hasCal=paperPg(p)&&p.type!=='free';h+=RT==='page'?toolsH(p):RT==='cal'?(hasCal?calH():'<h3 class="pt">📅 ក្រឡាប្រតិទិន</h3><p class="note">ទំព័រនេះមិនមានក្រឡាប្រតិទិនទេ។ ទៅកាន់ទំព័រប្រតិទិនណាមួយ ដើម្បីកែក្រឡា។</p>'):RT==='fmt'?fmtH():themeH(RT)}
+    else h+=(p.frame&&layoutOf(p)!=='full'?photoH(!!p.img,'page'):'')+`<label class="f">ឈ្មោះខែ<input type="text" data-f="page.label" maxlength="30" placeholder="${esc(mName(thOf(p).lang,p.m))}"></label><label class="f">កំណត់ចំណាំបន្ថែម (មួយបន្ទាត់ម្ដង)<textarea data-f="page.extra" rows="2"></textarea></label><div class="pgap canv"><p class="note"><b>សម្រាប់ Canva</b> — ក្រឡាប្រតិទិនផ្ទៃថ្លា អាចដាក់លើគំរូ Canva របស់អ្នក ហើយអត្ថបទអាចបិទភ្ជាប់ ដើម្បីកែបាន។</p><div class="row">${downloads?'<button type="button" class="btn" data-a="layerpng">⬇ ក្រឡាប្រតិទិនថ្លា PNG</button>':''}<button type="button" class="btn" data-a="copytext">ចម្លងអត្ថបទខែនេះ</button></div></div>`;}
+  if(dsel.t==='page'){const hasCal=paperPg(p)&&p.type!=='free';h+=RT==='page'?toolsH(p):RT==='tpl'?tplH():RT==='cal'?(hasCal?calH():'<h3 class="pt">📅 ក្រឡាប្រតិទិន</h3><p class="note">ទំព័រនេះមិនមានក្រឡាប្រតិទិនទេ។ ទៅកាន់ទំព័រប្រតិទិនណាមួយ ដើម្បីកែក្រឡា។</p>'):RT==='fmt'?fmtH():themeH(RT)}
   for(const b of $('#rail').children)b.setAttribute('aria-current',String(dsel.t==='page'&&b.dataset.rt===RT));
   const P=$('#props');P.innerHTML=h;
   for(const el of P.querySelectorAll('[data-f]')){const v=getF(el.dataset.f);if(el.type==='checkbox')el.checked=!!v;else if(el.type==='color')el.value=isCol(v)?v:'#000000';else el.value=v??(el.type==='range'&&el.dataset.f==='page.pr'?(p.type==='grid'?34:0):'')}
@@ -1562,17 +1692,19 @@ function syncPressed(){for(const b of $('#props').querySelectorAll('[data-set]')
 let editing=false;
 $('#props').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.sec)return;SEC[d.dataset.sec]=d.open;if(d.open)for(const o of $('#props').querySelectorAll('details[data-sec]'))if(o!==d&&o.open){o.open=false;SEC[o.dataset.sec]=false}},true);
 $('#props').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.l2){const T=tTheme(),l=t.dataset.l2,a=T.lang2.filter(x=>x!==l);pushDU();if(t.checked)a.push(l);T.lang2=LANGS.filter(x=>a.includes(x)&&x!==T.lang);changed('theme','lang2');return}
   if(t.dataset.blk){const p=cur(),k=t.dataset.blk;pushDU();if(k==='photo')p.frame=t.checked;else{p.hide=p.hide.filter(x=>x!==k);if(!t.checked)p.hide.push(k)}if(dsel.t==='blk'&&dsel.k===k)dsel={t:'page'};relayoutAll();drawStage();saveDesign();return}
   const f=t.dataset.f;if(!f)return;const v=t.type==='checkbox'?t.checked:t.type==='range'||t.type==='number'?+t.value:t.value;if(t.type==='number'&&!(v>0))return;const first=!editing;editing=true;setF(f,v,first);
   if(t.type==='color')syncPressed()});
 $('#props').addEventListener('change',e=>{editing=false});
 $('#props').addEventListener('focusout',()=>{editing=false});
-$('#props').addEventListener('click',e=>{const s=e.target.closest('[data-set]');if(s){const f=s.dataset.set;setF(f,s.dataset.v,true);if(f==='day.fill'||f==='day.shape'||f.startsWith('fmt.')||f==='page.lay'){renderProps()}else syncPressed();if(f.startsWith('theme.'))markPresets();return}
+$('#props').addEventListener('click',e=>{const s=e.target.closest('[data-set]');if(s){const f=s.dataset.set;setF(f,s.dataset.v,true);if(f==='day.fill'||f==='day.shape'||f.startsWith('fmt.')||f==='page.lay'||f==='theme.lang'){renderProps()}else syncPressed();if(f.startsWith('theme.'))markPresets();return}
   const a=e.target.closest('[data-a]');if(!a)return;const p=cur(),act=a.dataset.a;
   if(['addpg','duppg','delpg','unhide','mvpg','applyall','resetlay','scope','bfit','bhide','pmode'].includes(act))return pageAct(act,a.dataset.v);
   if(act==='close'){dsel={t:'page'};renderProps();drawStage();return}
   if(act==='pick'){pick={kind:a.dataset.v,id:dsel.id};$('#d-file').click()}
   else if(act==='rmimg')mut(()=>{p.img=null}),renderProps();
+  else if(act==='tpl')applyTpl(TPLS[+a.dataset.v]);
   else if(act==='preset'){const t={...PDEF,...DTHEMES[+a.dataset.v]},T=tTheme();pushDU();for(const k of PKEYS)T[k]=t[k];changed('theme','tfont');renderProps()}
   else if(act==='copytext'){const t=notesText(p);navigator.clipboard.writeText(t).then(()=>toast('បានចម្លង — បិទភ្ជាប់ក្នុង Canva ជាអត្ថបទដែលកែបាន'),()=>{const ta=document.createElement('textarea');ta.value=t;ta.rows=6;a.closest('.canv').appendChild(ta);ta.select();toast('ចម្លងអត្ថបទក្នុងប្រអប់')})}
   else if(act==='layerpng'){(async()=>{a.disabled=true;try{const cv=await renderLayer(p,'table',3);await downloads.save({filename:`khmer-calendar-${dYear}-${String(p.m+1).padStart(2,'0')}-grid.png`,data:await toBlobP(cv,'image/png')})}catch(x){dlErr(x)}a.disabled=false})()}
@@ -1686,7 +1818,8 @@ async function renderLayer(p,k,scale){await fontsReady();const [x,y,w,h]=layerBo
   CT=thOf(p);try{drawGridP(cvP(c,new Set([k])),p,false,false)}finally{CT=null}return cv}
 const toBlobP=(cv,type,qq)=>new Promise((r,j)=>{try{cv.toBlob(b=>b?r(b):j(new Error('blob')),type,qq)}catch(e){j(e)}});
 function notesText(p){const y=DS.year,m=p.m,first=D(y,m,1),last=D(y,m+1,1)-1,l1=lunar(first),l2=lunar(last),Y=yearInfo(first+14);
-  return [`${p.label||SM[m]} ${dk(y)}`,`ខែ${LM[l1.m]}${l1.m!==l2.m?' – '+LM[l2.m]:''}`,`ឆ្នាំ${Y.an} ${Y.sak} · ព.ស. ${dk(Y.be)}`,'',...notesFor(p).map(l=>l.t)].join('\n')}
+  CT=thOf(p);try{const T=TH();
+  return [`${mLabel(p)} ${T.lang==='km'?dk(y):y}`,...T.lang2.map(l=>`${mName(l,m)} ${y}`),(T.lang==='en'?'':'ខែ')+lunMonths(T.lang,l1.m,l2.m),yLine(T.lang,Y,dk),'',...notesFor(p).map(l=>l.t)].join('\n')}finally{CT=null}}
 const readme=(px,cm)=>`របៀបប្រើក្នុង Canva
 1. ក្នុង Canva បង្កើតការរចនាទំហំផ្ទាល់ខ្លួន ${px} (ឬ ${cm})។
 2. ចុច Uploads › Upload files ហើយជ្រើសឯកសារក្នុងថតនេះ។
@@ -1737,7 +1870,7 @@ async function buildPptx(step){const Pp=await loadPptx();await fontsReady();awai
       if(T.ovImg&&imgOf(T.ovImg).ready||g&&g.st!=='clean'){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g)badgeBack(c,g);full(s,cv.toDataURL('image/png'))}
       if(g)badgeText(ppP(s),g)}
     for(const e of p.els){
-      if(e.t==='text'){const lines=e.text.split('\n'),w=Math.max(30,...lines.map(l=>measure(`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro"`,l)));
+      if(e.t==='text'){const lines=e.text.split('\n'),w=Math.max(30,...lines.map(l=>measure(`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro","Noto Sans SC",sans-serif`,l)));
         s.addText(e.text,{x:XI(e.x),y:XI(e.y),w:XI(w+e.size*.4),h:XI(lines.length*e.size*1.5),margin:0,valign:'top',align:e.align,wrap:false,fit:'none',fontFace:e.font,fontSize:PT(e.size),color:HX(e.color),bold:e.bold,...(e.shadow?{shadow:{type:'outer',color:'000000',opacity:.5,blur:Math.max(1,PT(e.size*.25)),offset:Math.max(1,PT(e.size*.05)),angle:90}}:{})})}
       else if(e.t==='img'){const [cv,c]=cv2(e.w,e.h,1.5);c.translate(-e.x,-e.y);drawEls(c,{els:[e]},false);s.addImage({data:cv.toDataURL('image/png'),x:XI(e.x),y:XI(e.y),w:XI(e.w),h:XI(e.h)})}
       else shp(s,e.shape,e.x,e.y,e.w,e.h,e.fill,e.op)}
