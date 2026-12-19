@@ -1048,7 +1048,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden
 setInterval(()=>{const t=now0();if(t!==TODAY){TODAY=t;render()}},60000);
 
 /* ================= PRINT DESIGNER (រចនាប្រតិទិនបោះពុម្ព) ================= */
-let PW=1500,PH=1000,Uu=1,PU=10/1500,CT=null;const LSIMGS='khmer-cal-imgs';
+let PW=1500,PH=1000,Uu=1,PU=10/1500,CT=null,XO=0,YO=0;
+/* print margins. Page content (calendar, titles, banner, badge) is laid out on a virtual page the shape of the
+   area inside the margins, 1500 units wide like a real page, and drawn scaled into that area. Backgrounds,
+   ornaments, full-page photos and the user's own text, pictures and shapes stay on the whole page. */
+let MG={l:0,t:0,r:0,b:0},CS=null;
+const hasMg=()=>!!(MG.l||MG.t||MG.r||MG.b),mgK=()=>(PW-MG.l-MG.r)/PW;
+const cDims=()=>[PW,Math.round(PW*(PH-MG.t-MG.b)/(PW-MG.l-MG.r))];
+function inC(fn,c){if(CS||!hasMg())return fn();const sv={PW,PH,Uu},k=mgK();CS=sv;PH=cDims()[1];Uu=Math.min(PW,PH)/1000;
+  if(c){c.save();c.translate(MG.l,MG.t);c.scale(k,k)}try{return fn()}finally{if(c)c.restore();PW=sv.PW;PH=sv.PH;Uu=sv.Uu;CS=null}}
+/* the same for PowerPoint: offsets and scale of the slide units */
+function inCpp(fn){if(!hasMg())return fn();const sv=[PU,XO,YO];XO=MG.l*PU;YO=MG.t*PU;PU*=mgK();try{return inC(fn)}finally{[PU,XO,YO]=sv}}
+const toPg=b=>{if(!hasMg())return b;const k=mgK();return [MG.l+b[0]*k,MG.t+b[1]*k,b[2]*k,b[3]*k]};
+const toCs=b=>{if(!hasMg())return b;const k=mgK();return [(b[0]-MG.l)/k,(b[1]-MG.t)/k,b[2]/k,b[3]/k]};
+/* blocks laid out inside the margins; full-page photos of cover and photo pages are not */
+const cKey=(p,k)=>!(k==='photo'&&!paperPg(p));const LSIMGS='khmer-cal-imgs';
 /* CT = theme of the page being drawn (a page can have its own style) */
 const TH=()=>CT||DS.theme,thOf=p=>p&&p.own&&p.st?p.st:DS.theme;
 const BOLDF=new Set(['Kantumruy Pro','Battambang','Hanuman','Noto Sans Khmer','Noto Serif Khmer','Suwannaphum']),tw=()=>BOLDF.has(TH().tfont)?700:400;
@@ -1082,10 +1096,13 @@ const SHAPEL={'':'គ្មាន',circle:'●',ring:'○',heart:'♥',star:'★
 const BLKS=['photo','head','year','grid','notes','banner','badge'],HIDEABLE=['head','year','grid','notes','banner'];
 const BLKN={photo:'រូបភាព',head:'ចំណងជើងខែ',year:'លេខឆ្នាំ',grid:'ក្រឡាប្រតិទិន',notes:'កំណត់ចំណាំ',banner:'ផ្ទាំងចំណងជើង',badge:'ស្លាកឈ្មោះខែ'};
 function fixFmt(f){f=f&&typeof f==='object'?f:{};const o={size:SIZES.some(s=>s[0]===f.size)?f.size:'desk',cw:clamp(f.cw,8,60,21),ch:clamp(f.ch,8,60,14),
-  layout:['auto','side','left','top','full'].includes(f.layout)?f.layout:'auto',struct:f.struct==='single'?'single':'pair',cover:f.cover!==false,yearPg:!!f.yearPg};
+  layout:['auto','side','left','top','full'].includes(f.layout)?f.layout:'auto',struct:f.struct==='single'?'single':'pair',cover:f.cover!==false,yearPg:!!f.yearPg,marks:!!f.marks};
+  for(const k of MGKEYS)o[k]=Math.round(clamp(f[k],0,k[0]==='b'?25:60,0)*10)/10;
   o.ch=Math.min(o.cw*2.5,Math.max(o.cw*.4,o.ch));o.cw=Math.round(o.cw*10)/10;o.ch=Math.round(o.ch*10)/10;return o}
+/* bleed (b*) and margins (m*) per side, in mm */
+const MGKEYS=['bt','bb','bl','br','mt','mb','ml','mr'];
 const sizeOf=f=>{const s=SIZES.find(x=>x[0]===f.size);return s&&s[2]?[s[2],s[3]]:[f.cw,f.ch]};
-const layoutOf=p=>{const L=(p&&p.lay)||DS.fmt.layout;return L==='auto'?(PH>PW*1.05?'top':'side'):L};
+const layoutOf=p=>{const L=(p&&p.lay)||DS.fmt.layout;return L==='auto'?((CS?PH:cDims()[1])>PW*1.05?'top':'side'):L};
 function mkPage(id,type,m){const b={id,type,img:null,els:[],box:{},hide:[],lay:'',own:false,st:null,off:false,pr:null};
   if(type==='cover')return {...b,title:'ប្រតិទិន',sub:''};if(type==='year')return {...b,title:''};
   if(type==='photo')return {...b,m,badge:'bl',label:''};if(type==='grid')return {...b,m,frame:true,label:'',extra:''};return b}
@@ -1178,6 +1195,8 @@ const mctx=document.createElement('canvas').getContext('2d');
 const measure=(font,t)=>{mctx.font=font;return mctx.measureText(t).width};
 /* work out the logical page size and the order of shown pages (built-in pages, then added pages after their anchor) */
 function relayout(){const [w,h]=sizeOf(DS.fmt);PW=1500;PH=Math.round(1500*h/w);Uu=Math.min(PW,PH)/1000;
+  {const f=DS.fmt,u=PW/(w*10),fit=(a,b,tot)=>{const k=Math.min(1,tot*.6/Math.max(1e-9,a+b));return [a*k,b*k]};
+    const [l,r]=fit(f.ml*u,f.mr*u,PW),[t,b]=fit(f.mt*u,f.mb*u,PH);MG={l,t,r,b}}
   const f=DS.fmt,by=id=>DS.pages.find(p=>p.id===id),out=[];if(f.cover)out.push(by('cover'));if(f.yearPg)out.push(by('yr'));
   for(let m=0;m<12;m++){if(f.struct==='pair')out.push(by('p'+m));out.push(by('g'+m))}
   let pend=DS.pages.filter(p=>p.c);
@@ -1350,22 +1369,22 @@ const XI=v=>Math.round(v*PU*1000)/1000,PT=px=>Math.round(px*PU*72*10)/10,HX=c=>c
 function cv2(w,h,sc){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));const c=cv.getContext('2d');c.setTransform(sc,0,0,sc,0,0);return [cv,c]}
 function photoData(im,w,h,r,sc,png){const [cv,c]=cv2(w,h,sc);drawPhoto(c,im,0,0,w,h,r,false);return cv.toDataURL(png?'image/png':'image/jpeg',.88)}
 const SHN={circle:'ellipse',ring:'ellipse',heart:'heart',star:'star5',square:'roundRect'};
-function shp(s,k,x,y,w,h,fill,op=1){const o={x:XI(x),y:XI(y),w:XI(w),h:XI(h)};
+function shp(s,k,x,y,w,h,fill,op=1){const o={x:XO+XI(x),y:YO+XI(y),w:XI(w),h:XI(h)};
   if(k==='ring'){o.fill={type:'none'};o.line={color:HX(fill),width:Math.max(1,PT(Math.min(w,h)*.065))}}else{o.fill={color:HX(fill),transparency:TR(op)};o.line={type:'none'}}
   if(k==='square')o.rectRadius=XI(Math.min(w,h)*.15);s.addShape(SHN[k]||'ellipse',o)}
 function ppP(s){const P={L:'',
   text(t,x,y,w,h,o){if(!t)return;let v=String(t);if(o.fit){mctx.font=fnt(o);v=fitText(mctx,v,w)}
-    s.addText(v,{x:XI(x),y:XI(y),w:XI(w),h:XI(h),margin:0,valign:'middle',align:o.al||'left',wrap:false,fit:'none',fontFace:zhOnly(v)?'Noto Sans SC':o.f||TH().font,fontSize:PT(o.s),color:HX(o.grad?'#f1c35b':o.col),bold:!!o.b,
+    s.addText(v,{x:XO+XI(x),y:YO+XI(y),w:XI(w),h:XI(h),margin:0,valign:'middle',align:o.al||'left',wrap:false,fit:'none',fontFace:zhOnly(v)?'Noto Sans SC':o.f||TH().font,fontSize:PT(o.s),color:HX(o.grad?'#f1c35b':o.col),bold:!!o.b,
       ...(o.sh?{shadow:{type:'outer',color:'000000',opacity:.45,blur:Math.max(1,PT(o.s*.3)),offset:Math.max(.5,PT(o.s*.04)),angle:90}}:{})})},
-  rect(x,y,w,h,o){const q={x:XI(x),y:XI(y),w:XI(w),h:XI(h),fill:o.fill?{color:HX(o.fill),transparency:TR(o.op)}:{type:'none'},line:o.line?{color:HX(o.line),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.lop)}:{type:'none'}};
+  rect(x,y,w,h,o){const q={x:XO+XI(x),y:YO+XI(y),w:XI(w),h:XI(h),fill:o.fill?{color:HX(o.fill),transparency:TR(o.op)}:{type:'none'},line:o.line?{color:HX(o.line),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.lop)}:{type:'none'}};
     if(o.r)q.rectRadius=XI(Math.min(o.r,w/2,h/2));s.addShape(o.r?'roundRect':'rect',q)},
-  line(x1,y1,x2,y2,o){s.addShape('line',{x:XI(Math.min(x1,x2)),y:XI(Math.min(y1,y2)),w:XI(Math.abs(x2-x1)),h:XI(Math.abs(y2-y1)),line:{color:HX(o.col),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.op)}})},
+  line(x1,y1,x2,y2,o){s.addShape('line',{x:XO+XI(Math.min(x1,x2)),y:YO+XI(Math.min(y1,y2)),w:XI(Math.abs(x2-x1)),h:XI(Math.abs(y2-y1)),line:{color:HX(o.col),width:Math.max(.25,PT(o.lw||2)),transparency:TR(o.op)}})},
   mark(k,cx,cy,r,fill){shp(s,k,cx-r,cy-r,2*r,2*r,fill)},
   /* half moons: an outline circle plus a half disc ("delay" shape, flipped for the left half) */
   moon(k,cx,cy,r,col){shp(s,k==='f'?'circle':'ring',cx-r,cy-r,2*r,2*r,col);
-    if(k==='r'||k==='l')s.addShape('flowChartDelay',{x:XI(k==='r'?cx:cx-r),y:XI(cy-r),w:XI(r),h:XI(2*r),fill:{color:HX(col)},line:{type:'none'},flipH:k==='l'})},
-  icon(k,cx,cy,sz,ref){const [cv,c]=cv2(sz,sz,Math.max(2,160/sz));silaIconC(c,k,sz/2,sz/2,sz,ref);s.addImage({data:cv.toDataURL('image/png'),x:XI(cx-sz/2),y:XI(cy-sz/2),w:XI(sz),h:XI(sz)})},
-  photo(im,x,y,w,h,r){if(im&&imgOf(im).ready)s.addImage({data:photoData(im,w,h,r,2,true),x:XI(x),y:XI(y),w:XI(w),h:XI(h)});else if(!TH().plain)P.rect(x,y,w,h,{fill:TH().primary,op:.14,r})},
+    if(k==='r'||k==='l')s.addShape('flowChartDelay',{x:XO+XI(k==='r'?cx:cx-r),y:YO+XI(cy-r),w:XI(r),h:XI(2*r),fill:{color:HX(col)},line:{type:'none'},flipH:k==='l'})},
+  icon(k,cx,cy,sz,ref){const [cv,c]=cv2(sz,sz,Math.max(2,160/sz));silaIconC(c,k,sz/2,sz/2,sz,ref);s.addImage({data:cv.toDataURL('image/png'),x:XO+XI(cx-sz/2),y:YO+XI(cy-sz/2),w:XI(sz),h:XI(sz)})},
+  photo(im,x,y,w,h,r){if(im&&imgOf(im).ready)s.addImage({data:photoData(im,w,h,r,2,true),x:XO+XI(x),y:YO+XI(y),w:XI(w),h:XI(h)});else if(!TH().plain)P.rect(x,y,w,h,{fill:TH().primary,op:.14,r})},
   raster(fn){const [cv,c]=cv2(PW,PH,1);fn(c);s.addImage({data:cv.toDataURL('image/png'),x:0,y:0,w:XI(PW),h:XI(PH)})}};return P}
 
 /* ---------- calendar page: default block positions come from the layout, the user can move any block ---------- */
@@ -1380,7 +1399,6 @@ function gridDef(p){const T=TH(),lay=p.frame?layoutOf(p):'full',bot=PH-95*Uu;let
 function gridGeo(p){const g=gridDef(p),b=p.box||{};for(const k of ['head','year','grid','notes'])if(b[k])g[k]=b[k];if(g.photo&&b.photo)g.photo=b.photo;return g}
 const wkSet=T=>new Set(T.wkend==='none'?[]:T.wkend==='sunsat'?[0,6]:[0]);
 function drawGridP(P,p,ed,stage){const T=TH(),g=gridGeo(p),hid=p.hide||[],y=DS.year,m=p.m,dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a';
-  P.L='corners';if(T.orn!=='none')P.raster(c=>corners(c,T.orn));
   P.L='frame';if(g.photo)P.photo(p.img,...g.photo,p.pr??g.fr,ed);
   const first=D(y,m,1),dim=D(y,m+1,1)-first,l1=lunar(first),l2=lunar(first+dim-1),Y=yearInfo(first+14);
   P.L='head';
@@ -1433,7 +1451,6 @@ function layerBox(p,k){CT=thOf(p);try{const g=gridGeo(p);return pad4(k==='head'?
 /* ---------- whole-year page ---------- */
 const yearGeo=p=>{const b=p.box||{};return {head:b.head||[0,35*Uu,PW,148*Uu],grid:b.grid||[70,212*Uu,PW-140,PH-267*Uu]}};
 function drawYearP(P,p,stage){const T=TH(),y=DS.year,dark=lum(T.paper)<.5,ink=dark?'#f2f2f2':'#2a2a2a',mute=dark?'#b8b8b8':'#8a8a8a',Y=yearInfo(D(y,5,1)),g=yearGeo(p),hid=p.hide||[];
-  P.L='corners';if(T.orn!=='none')P.raster(c=>corners(c,T.orn));
   P.L='head';if(!hid.includes('head')){const [hx,hy,hw,hh]=g.head,u=Uu*hh/(148*Uu);
     P.text(p.title||yTitle(T.lang,y),hx,hy,hw,120*u,{s:64*u,f:T.tfont,b:tw()===700,col:T.primary,al:'center'});
     P.text(yLine(T.lang,Y,dk),hx,hy+112*u,hw,36*u,{s:24*u,col:mute,al:'center'})}
@@ -1471,7 +1488,8 @@ function coverText(P,g){const T=TH(),b=tw()===700,sh=g.st==='clean';
   if(g.title)P.text(g.title,g.bx,g.ty-g.ts*.8,g.bw,g.ts*1.6,{s:g.ts,f:T.tfont,b,col:g.tc,al:'center',sh});
   P.text(g.sub,g.bx,g.yy-g.ys*.65,g.bw,g.ys*1.3,{s:g.ys,f:T.tfont,b,col:g.yc,al:'center',sh,grad:g.st==='ribbon'})}
 function photoUnder(c,p,ed){const pb=photoBox(p);if(!fullBox(pb)){c.fillStyle=TH().paper;c.fillRect(0,0,PW,PH)}drawPhoto(c,p.img,...pb,p.pr??0,ed)}
-function drawCover(c,p,ed){photoUnder(c,p,ed);ovl(c);if((p.hide||[]).includes('banner'))return;const g=coverGeo(p);coverBack(c,g);coverText(cvP(c),g)}
+function drawCover(c,p,ed){photoUnder(c,p,ed);ovl(c);if((p.hide||[]).includes('banner'))return;const g=inC(()=>coverGeo(p));
+  if(g.st==='clean')coverBack(c,g);else inC(()=>coverBack(c,g),c);inC(()=>coverText(cvP(c),g),c)}
 function badgeGeo(p){const T=TH(),t=mLabel(p),st=T.cover;let s=(st==='clean'?64:52)*Uu,w=measure(`${tw()} ${s}px "${T.tfont}","Kantumruy Pro","Noto Sans SC",sans-serif`,t)+76*Uu,h=104*Uu,mg=60*Uu,x=p.badge[1]==='l'?mg:PW-mg-w,y=p.badge[0]==='b'?PH-mg-h:mg;
   const ob=p.box&&p.box.badge;let u=Uu;if(ob){const k=ob[3]/h;[x,y,w,h]=ob;s*=k;u*=k}return {t,st,s,w,h,x,y,u}}
 function badgeBack(c,g){const T=TH(),{x,y,w,h,u}=g;
@@ -1479,7 +1497,7 @@ function badgeBack(c,g){const T=TH(),{x,y,w,h,u}=g;
   else if(g.st==='bar'){rr(c,x,y,w,h,8*u);c.fillStyle=tint(T.primary,.93);c.fill()}
   else if(g.st==='ribbon'){rr(c,x,y,w,h,18*u);c.fillStyle='rgba(70,38,12,.5)';c.fill();c.lineWidth=4*u;c.strokeStyle=goldGrad(c,y,y+h);c.stroke();rr(c,x+8*u,y+8*u,w-16*u,h-16*u,12*u);c.lineWidth=1.5*u;c.strokeStyle='rgba(241,195,91,.7)';c.stroke()}}
 function badgeText(P,g){const T=TH();P.text(g.t,g.x,g.y+4*g.u,g.w,g.h,{s:g.s,f:T.tfont,b:tw()===700,col:g.st==='ribbon'?'#f1c35b':g.st==='bar'&&lum(T.primary)>.62?'#1a1a1a':'#ffffff',al:'center',grad:g.st==='ribbon',sh:g.st==='clean'})}
-function drawPhotoPage(c,p,ed){photoUnder(c,p,ed);ovl(c);if(p.badge==='none')return;const g=badgeGeo(p);badgeBack(c,g);badgeText(cvP(c),g)}
+function drawPhotoPage(c,p,ed){photoUnder(c,p,ed);ovl(c);if(p.badge==='none')return;const g=inC(()=>badgeGeo(p));inC(()=>{badgeBack(c,g);badgeText(cvP(c),g)},c)}
 function drawEls(c,p,stage){for(const e of p.els){c.save();
   if(e.t==='text'){const lines=e.text.split('\n'),lh=e.size*1.5;c.font=`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro","Noto Sans SC",sans-serif`;const w=Math.max(30,...lines.map(l=>c.measureText(l).width)),h=lines.length*lh;
     if(stage)B.set(e.id,[e.x,e.y,w,h]);c.fillStyle=e.color;c.textBaseline='middle';c.textAlign=e.align;const ax=e.align==='center'?e.x+w/2:e.align==='right'?e.x+w:e.x;
@@ -1490,17 +1508,17 @@ function drawEls(c,p,stage){for(const e of p.els){c.save();
   else if(e.t==='shape'){if(stage)B.set(e.id,[e.x,e.y,e.w,e.h]);c.globalAlpha=e.op;c.translate(e.x+e.w/2,e.y+e.h/2);c.scale(e.w/Math.min(e.w,e.h),e.h/Math.min(e.w,e.h));shape(c,e.shape,0,0,Math.min(e.w,e.h)/2*.92,e.fill)}
   c.restore()}}
 function paperBg(c){const T=TH();c.fillStyle=T.paper;c.fillRect(0,0,PW,PH);if(T.bgImg){c.save();c.globalAlpha=T.bgOp;coverImg(c,T.bgImg,0,0,PW,PH);c.restore()}}
-function drawPaperP(P,p,ed,stage){if(p.type==='grid')drawGridP(P,p,ed,stage);else if(p.type==='year')drawYearP(P,p,stage);else{P.L='corners';if(TH().orn!=='none')P.raster(c=>corners(c,TH().orn))}}
+function drawPaperP(P,p,ed,stage){if(p.type==='grid')drawGridP(P,p,ed,stage);else if(p.type==='year')drawYearP(P,p,stage)}
 function drawPage(c,p,ed,stage){CT=thOf(p);try{c.save();c.fillStyle='#ffffff';c.fillRect(0,0,PW,PH);
-  if(paperPg(p)){paperBg(c);drawPaperP(cvP(c),p,ed,stage)}else if(p.type==='cover')drawCover(c,p,ed);else drawPhotoPage(c,p,ed);
+  if(paperPg(p)){paperBg(c);if(TH().orn!=='none'){c.save();corners(c,TH().orn);c.restore()}inC(()=>drawPaperP(cvP(c),p,ed,stage),c)}else if(p.type==='cover')drawCover(c,p,ed);else drawPhotoPage(c,p,ed);
   drawEls(c,p,stage);c.restore()}finally{CT=null}}
 /* the blocks the user can grab on a page, with their current boxes */
-function blocksOf(p){const o={};CT=thOf(p);try{const hid=p.hide||[];
+function blocksOf(p){const o={};CT=thOf(p);try{const hid=p.hide||[];if(!paperPg(p))o.photo=photoBox(p);inC(()=>{
   if(p.type==='grid'){const g=gridGeo(p);if(g.photo)o.photo=g.photo;for(const k of ['head','year','grid'])if(!hid.includes(k))o[k]=g[k];if(TH().notes&&!hid.includes('notes'))o.notes=g.notes}
   else if(p.type==='year'){const g=yearGeo(p);for(const k of ['head','grid'])if(!hid.includes(k))o[k]=g[k]}
-  else if(p.type==='cover'){o.photo=photoBox(p);if(!hid.includes('banner')){const g=coverGeo(p);o.banner=[g.bx,g.by,g.bw,g.bh]}}
-  else if(p.type==='photo'){o.photo=photoBox(p);if(p.badge!=='none'){const g=badgeGeo(p);o.badge=[g.x,g.y,g.w,g.h]}}
-  }finally{CT=null}return o}
+  else if(p.type==='cover'){if(!hid.includes('banner')){const g=coverGeo(p);o.banner=[g.bx,g.by,g.bw,g.bh]}}
+  else if(p.type==='photo'){if(p.badge!=='none'){const g=badgeGeo(p);o.badge=[g.x,g.y,g.w,g.h]}}})
+  }finally{CT=null}for(const k in o)if(cKey(p,k))o[k]=toPg(o[k]);return o}
 
 /* ---------- stage ---------- */
 function drawStage(){if(!DS||$('#designer').hidden)return;const cv=$('#stage'),w=cv.clientWidth;if(!w)return;const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(pw*PH/PW);
@@ -1508,9 +1526,12 @@ function drawStage(){if(!DS||$('#designer').hidden)return;const cv=$('#stage'),w
   c.save();c.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#1d3fbf';c.lineWidth=4;c.setLineDash([12,9]);
   const handle=b=>{c.strokeRect(b[0]-6,b[1]-6,b[2]+12,b[3]+12);c.setLineDash([]);c.fillStyle='#fff';c.fillRect(b[0]+b[2]-8,b[1]+b[3]-8,28,28);c.strokeRect(b[0]+b[2]-8,b[1]+b[3]-8,28,28)};
   if(dsel.t==='el'){const b=B.get(dsel.id);if(b)handle(b)}
-  else if(dsel.t==='day'){const k=cells.find(x=>x.ds===dsel.ds);if(k){rr(c,k.x+3,k.y+3,k.w-6,k.h-6,Math.min(14,k.h/4));c.stroke()}}
+  else if(dsel.t==='day'){const k=cells.find(x=>x.ds===dsel.ds);if(k){const b=toPg([k.x,k.y,k.w,k.h]);rr(c,b[0]+3,b[1]+3,b[2]-6,b[3]-6,Math.min(14,b[3]/4));c.stroke()}}
   else if(dsel.t==='blk'){const b=BB[dsel.k];if(b){if(dsel.k==='photo'&&dsel.pan){c.setLineDash([4,8]);c.strokeRect(b[0]+4,b[1]+4,b[2]-8,b[3]-8)}else handle(b)}}
-  c.restore();const [sw,sh]=sizeOf(DS.fmt);$('#pnum').textContent=`ទំព័រ ${kmd(pi+1)} / ${kmd(VP.length)} · ${pageName(cur())} · ${sw} × ${sh} cm`}
+  c.restore();
+  /* margin guide: a thin dashed line where the margins end (on screen only) */
+  if(hasMg()){c.save();c.strokeStyle='rgba(225,40,120,.75)';c.lineWidth=2;c.setLineDash([10,8]);c.strokeRect(MG.l,MG.t,PW-MG.l-MG.r,PH-MG.t-MG.b);c.restore()}
+  const [sw,sh]=sizeOf(DS.fmt);$('#pnum').textContent=`ទំព័រ ${kmd(pi+1)} / ${kmd(VP.length)} · ${pageName(cur())} · ${sw} × ${sh} cm`}
 let dirty=new Set(),thT=0;
 function dirtyAll(){if(!DS)return;VP.forEach((_,i)=>dirty.add(i));schedThumbs()}
 function markDirty(i){dirty.add(i);schedThumbs()}
@@ -1549,9 +1570,11 @@ const tTheme=()=>{const p=cur();return p&&p.own&&p.st?p.st:DS.theme};
 function tgt(r,create){const p=cur();if(r==='theme')return tTheme();if(r==='fmt')return DS.fmt;if(r==='page')return p;if(r==='img')return p.img;if(r==='el')return p.els.find(e=>e.id===dsel.id);
   if(r==='day'){let o=DS.days[dsel.ds];if(!o&&create)o=DS.days[dsel.ds]={shape:'',fill:'',color:'',note:''};return o}}
 const getF=f=>{const [r,k]=f.split('.'),o=tgt(r);return o?o[k]:undefined};
-function applyFmt(k){const oldPH=PH;DS.fmt=fixFmt(DS.fmt);const keep=cur();relayout();
-  if(PH!==oldPH){const r=PH/oldPH;for(const p of DS.pages){for(const e of p.els)e.y=Math.round(e.y*r);for(const b of Object.values(p.box||{})){b[1]=Math.round(b[1]*r);b[3]=Math.round(b[3]*r)}}}
-  const i=VP.indexOf(keep);if(i>=0)pi=i;else dsel={t:'page'};buildPgrid();if(k!=='cw'&&k!=='ch')renderProps();else{const n=$('#p-fsz');if(n)n.textContent=fmtInfo()}drawStage();saveDesign()}
+function applyFmt(k){const oldPH=PH,oldC=cDims()[1];DS.fmt=fixFmt(DS.fmt);const keep=cur();relayout();
+  const r=PH/oldPH,rc=cDims()[1]/oldC;
+  if(r!==1||rc!==1)for(const p of DS.pages){if(r!==1)for(const e of p.els)e.y=Math.round(e.y*r);
+    for(const [key,b] of Object.entries(p.box||{})){const q=cKey(p,key)?rc:r;if(q!==1){b[1]=Math.round(b[1]*q);b[3]=Math.round(b[3]*q)}}}
+  const i=VP.indexOf(keep);if(i>=0)pi=i;else dsel={t:'page'};buildPgrid();if(k!=='cw'&&k!=='ch'&&!MGKEYS.includes(k))renderProps();else{const n=$('#p-fsz');if(n)n.textContent=fmtInfo()}drawStage();saveDesign()}
 function changed(r,k){if(r==='fmt')return applyFmt(k);const p=cur();
   if(r==='page'&&k==='lay'){p.box={};relayoutAll();renderProps()}
   if(r==='page'&&k==='badge'&&p.box)delete p.box.badge;
@@ -1613,13 +1636,24 @@ function silaH(T){const own=T.silaImg;
     (T.silaI!=='moon'?rangeH('theme.silaS','ទំហំរូបតំណាង',.5,1.8,.05):'')+
     (own?`<div class="row"><button type="button" class="btn sm" data-a="pick" data-v="tsila">⬆ ប្ដូររូបខ្ញុំ</button><button type="button" class="btn sm" data-a="rmtsila">លុប</button></div>`:'')+`</div>`}
 function photoH(has,target){return `<div class="row"><button type="button" class="btn pri" data-a="pick" data-v="${target}">⬆ ${has?'ប្ដូររូបភាព':'ដាក់រូបភាព'}</button>${has?`<button type="button" class="btn" data-a="rmimg">លុបរូបភាព</button>`:''}</div>`+(has?rangeH('img.z','ពង្រីករូបភាព',1,3,.01):'')}
-const fmtInfo=()=>{const [w,h]=sizeOf(DS.fmt);return `${w} × ${h} cm · ${kmd(VP.length)} ទំព័រ`};
+const fmtInfo=()=>{const [w,h]=sizeOf(DS.fmt),[bw,bh]=pageMM(),r=v=>Math.round(v)/10;return `${w} × ${h} cm · ${kmd(VP.length)} ទំព័រ`+(hasBleed()?` · ឯកសារ PDF/PNG ${r(bw)} × ${r(bh)} cm`:'')};
+/* four mm inputs (top, bottom, left, right) plus quick buttons that set all four */
+const SIDES=[['t','លើ'],['b','ក្រោម'],['l','ឆ្វេង'],['r','ស្ដាំ']];
+function sidesH(g,max,quick){const f=DS.fmt,all=v=>SIDES.every(([k])=>f[g+k]===v);
+  return `<div class="cgrid">${SIDES.map(([k,l])=>`<label class="f">${l} (mm)<input type="number" data-f="fmt.${g}${k}" data-z="1" min="0" max="${max}" step="0.5" inputmode="decimal"></label>`).join('')}</div>
+  <div class="row">${quick.map(v=>`<button type="button" class="btn sm" data-a="mgall" data-v="${g}:${v}" aria-pressed="${all(v)}">${v?kmd(v)+' mm':'គ្មាន'}</button>`).join('')}</div>`}
 function fmtH(){const f=DS.fmt;return secH('fmt','📐 ទំហំក្រដាស និងប្លង់',`
   <label class="f">ទំហំក្រដាស<select data-f="fmt.size">${SIZES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></label>
   ${f.size==='custom'?`<div class="cgrid"><label class="f">ទទឹង (cm)<input type="number" data-f="fmt.cw" min="8" max="60" step="0.1" inputmode="decimal"></label><label class="f">កម្ពស់ (cm)<input type="number" data-f="fmt.ch" min="8" max="60" step="0.1" inputmode="decimal"></label></div>`:''}
   ${optH('fmt.layout','ទីតាំងរូបភាពលើទំព័រប្រតិទិន',[['auto','ស្វ័យប្រវត្តិ'],['side','ស្ដាំ'],['left','ឆ្វេង'],['top','ខាងលើ'],['full','គ្មានរូប']])}
   ${optH('fmt.struct','ចំនួនទំព័រក្នុងមួយខែ',[['pair','២ ៖ រូបថត + ប្រតិទិន'],['single','១ ទំព័រ']])}
   ${chkH('fmt.cover','មានទំព័រគម្រប')}${chkH('fmt.yearPg','មានទំព័រប្រតិទិនពេញឆ្នាំ (១២ ខែ)')}
+  <div class="pgap"><p class="gl">📏 រឹមទំព័រ (Margin)</p>
+  <p class="note">ប្រតិទិន ចំណងជើង និងស្លាកឈ្មោះខែ ស្ថិតនៅខាងក្នុងរឹម។ ផ្ទៃក្រោយ គំនូរតុបតែង និងរូបពេញទំព័រ នៅតែពេញទំព័រ។ បន្ទាត់ចុចៗពណ៌ផ្កាឈូកលើទំព័រ បង្ហាញតែលើអេក្រង់ប៉ុណ្ណោះ។</p>
+  ${sidesH('m',60,[0,5,10,15])}</div>
+  <div class="pgap"><p class="gl">✂️ លើសគែមសម្រាប់កាត់ (Bleed)</p>
+  <p class="note">បន្ថែមផ្ទៃក្រោយលើសគែមក្រដាស ដើម្បីកុំឲ្យឃើញគែមពណ៌សពេលកាត់ក្រដាស។ មានក្នុងឯកសារ PDF និង PNG។ ហាងបោះពុម្ពភាគច្រើនស្នើ ៣ mm។</p>
+  ${sidesH('b',25,[0,3,5])}${chkH('fmt.marks','បន្ថែមសញ្ញាកាត់ (crop marks) នៅជុំវិញទំព័រ')}</div>
   ${HIDP.length?`<p class="note">ទំព័រដែលបានលាក់ — ចុចដើម្បីបង្ហាញវិញ</p><div class="row">${HIDP.map(q=>`<button type="button" class="btn sm" data-a="unhide" data-v="${esc(q.id)}">＋ ${esc(pageName(q))}</button>`).join('')}</div>`:''}
   <p class="note" id="p-fsz">${fmtInfo()}</p>`)}
 const presetOn=t=>PKEYS.every(k=>tTheme()[k]===({...PDEF,...t})[k]);
@@ -1754,14 +1788,15 @@ $('#props').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dat
 $('#props').addEventListener('input',e=>{const t=e.target;
   if(t.dataset.l2){const T=tTheme(),l=t.dataset.l2,a=T.lang2.filter(x=>x!==l);pushDU();if(t.checked)a.push(l);T.lang2=LANGS.filter(x=>a.includes(x)&&x!==T.lang);changed('theme','lang2');return}
   if(t.dataset.blk){const p=cur(),k=t.dataset.blk;pushDU();if(k==='photo')p.frame=t.checked;else{p.hide=p.hide.filter(x=>x!==k);if(!t.checked)p.hide.push(k)}if(dsel.t==='blk'&&dsel.k===k)dsel={t:'page'};relayoutAll();drawStage();saveDesign();return}
-  const f=t.dataset.f;if(!f)return;const v=t.type==='checkbox'?t.checked:t.type==='range'||t.type==='number'?+t.value:t.value;if(t.type==='number'&&!(v>0))return;const first=!editing;editing=true;setF(f,v,first);
+  const f=t.dataset.f;if(!f)return;const v=t.type==='checkbox'?t.checked:t.type==='range'||t.type==='number'?+t.value:t.value;if(t.type==='number'&&!(v>0)&&!(t.dataset.z&&v===0&&t.value!==''))return;const first=!editing;editing=true;setF(f,v,first);
   if(t.type==='color')syncPressed();if(f==='theme.sila')renderProps()});
-$('#props').addEventListener('change',e=>{editing=false});
+$('#props').addEventListener('change',e=>{editing=false;if(e.target.dataset.z)renderProps()});
 $('#props').addEventListener('focusout',()=>{editing=false});
 $('#props').addEventListener('click',e=>{const s=e.target.closest('[data-set]');if(s){const f=s.dataset.set;setF(f,s.dataset.v,true);if(f==='day.fill'||f==='day.shape'||f.startsWith('fmt.')||f==='page.lay'||f==='theme.lang'||f==='theme.silaI'){renderProps()}else syncPressed();if(f.startsWith('theme.'))markPresets();return}
   const a=e.target.closest('[data-a]');if(!a)return;const p=cur(),act=a.dataset.a;
   if(['addpg','duppg','delpg','unhide','mvpg','applyall','resetlay','scope','bfit','bhide','pmode'].includes(act))return pageAct(act,a.dataset.v);
   if(act==='close'){dsel={t:'page'};renderProps();drawStage();return}
+  if(act==='mgall'){const [g,v]=a.dataset.v.split(':');pushDU();for(const [k] of SIDES)DS.fmt[g+k]=+v;applyFmt(g+'t');renderProps();return}
   if(act==='pick'){pick={kind:a.dataset.v,id:dsel.id};$('#d-file').click()}
   else if(act==='rmimg')mut(()=>{p.img=null}),renderProps();
   else if(act==='tpl')applyTpl(TPLS[+a.dataset.v]);
@@ -1807,7 +1842,7 @@ const inR=(x,y,b,pad=0)=>x>=b[0]-pad&&x<=b[0]+b[2]+pad&&y>=b[1]-pad&&y<=b[1]+b[3
 const onHandle=(x,y,b)=>Math.abs(x-(b[0]+b[2]+6))<30&&Math.abs(y-(b[1]+b[3]+6))<30;
 const BORD=['badge','banner','notes','year','head','grid','photo'],LOCK=new Set(['year','banner','badge']);
 const blkHit=(x,y)=>BORD.find(k=>BB[k]&&inR(x,y,BB[k]))||null;
-const dayAt=(x,y)=>cells.find(c=>inR(x,y,[c.x,c.y,c.w,c.h]));
+const dayAt=(x,y)=>{const [cx,cy]=toCs([x,y,0,0]);return cells.find(c=>inR(cx,cy,[c.x,c.y,c.w,c.h]))};
 function grabBlk(k,x,y,p){if(k==='photo'&&dsel.pan){if(p.img)return {k:'pan',a:BB.photo,lx:x,ly:y,moved:false};return null}return {k:'bmv',key:k,o:[...BB[k]],x0:x,y0:y,moved:false}}
 let lastEmpty=false;
 $('#stage').addEventListener('pointerdown',e=>{const [x,y]=pt(e),p=cur();let emptyPhoto=false;
@@ -1822,14 +1857,14 @@ $('#stage').addEventListener('pointerdown',e=>{const [x,y]=pt(e),p=cur();let emp
   renderProps();drawStage();lastEmpty=emptyPhoto});
 $('#stage').addEventListener('click',()=>{if(lastEmpty){lastEmpty=false;pick={kind:'page'};$('#d-file').click()}});
 $('#stage').addEventListener('dblclick',()=>{if(dsel.t==='blk'&&dsel.k==='photo'){dsel.pan=!dsel.pan;renderProps();drawStage();return}const t=$('#p-text');if(t){t.focus();t.select()}});
-const setBox=(p,k,b)=>{p.box=p.box||{};p.box[k]=b.map(Math.round)};
+const setBox=(p,k,b)=>{p.box=p.box||{};p.box[k]=(cKey(p,k)?toCs(b):b).map(Math.round)};
 $('#stage').addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=pt(e),p=cur();
   if(!drag.moved){if(Math.hypot(x-(drag.x0??drag.lx),y-(drag.y0??drag.ly))<4)return;drag.moved=true;lastEmpty=false;pushDU();dBusy=1}
   const el=drag.el,o=drag.o;
   if(drag.k==='mv'){el.x=Math.round(o.x+x-drag.x0);el.y=Math.round(o.y+y-drag.y0)}
   else if(drag.k==='rs'){const dx=x-drag.x0;if(el.t==='text')el.size=Math.round(clamp(o.size*(1+dx/Math.max(40,drag.b[2])),10,300,o.size));
     else{el.w=Math.round(clamp(o.w+dx,30,6000,o.w));el.h=el.t==='img'?Math.round(el.w*o.h/o.w):Math.round(clamp(o.h+(y-drag.y0),30,8000,o.h))}}
-  else if(drag.k==='bmv'){let nx=o[0]+x-drag.x0,ny=o[1]+y-drag.y0;if(Math.abs(nx+o[2]/2-PW/2)<10)nx=PW/2-o[2]/2;setBox(p,drag.key,[nx,ny,o[2],o[3]])}
+  else if(drag.k==='bmv'){let nx=o[0]+x-drag.x0,ny=o[1]+y-drag.y0;const mx=cKey(p,drag.key)?MG.l+(PW-MG.l-MG.r)/2:PW/2;if(Math.abs(nx+o[2]/2-mx)<10)nx=mx-o[2]/2;setBox(p,drag.key,[nx,ny,o[2],o[3]])}
   else if(drag.k==='brs'){const w=Math.max(60,o[2]+x-drag.x0),h=LOCK.has(drag.key)?o[3]*w/o[2]:Math.max(40,o[3]+y-drag.y0);setBox(p,drag.key,[o[0],o[1],w,h])}
   else if(drag.k==='pan'){const im=p.img,I=imgOf(im);if(I.ready){const [,,w,h]=drag.a,g=geom(I.el,im,w,h);if(g.dw>w+1)im.ox=clamp(im.ox+2*(x-drag.lx)/(w-g.dw),-1,1,0);if(g.dh>h+1)im.oy=clamp(im.oy+2*(y-drag.ly)/(h-g.dh),-1,1,0)}drag.lx=x;drag.ly=y}
   drawStage()});
@@ -1854,14 +1889,31 @@ document.addEventListener('keydown',e=>{if($('#designer').hidden||!$('#scrim').h
 /* ---------- export ---------- */
 const expScale=()=>{const [w]=sizeOf(DS.fmt);return Math.min(3,Math.max(2,w/2.54*250/PW))};
 async function renderFull(p,scale){await Promise.all(refsOf(p).map(r=>imgOf(r).p));await fontsReady();const cv=document.createElement('canvas');cv.width=Math.round(PW*scale);cv.height=Math.round(PH*scale);const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,0,0);drawPage(c,p,false,false);return cv}
+/* print bleed: the page is mirrored outwards by the bleed on each side, so a trim that is slightly off
+   still shows background, not white paper. Crop marks go in a white 10 mm border outside the bleed. */
+const hasBleed=()=>{const f=DS.fmt;return !!(f.bt||f.bb||f.bl||f.br||f.marks)};
+function withBleed(cv,scale){const f=DS.fmt;if(!hasBleed())return cv;
+  const u=PW/(sizeOf(f)[0]*10)*scale,L=f.bl*u,T=f.bt*u,R=f.br*u,B=f.bb*u,S=f.marks?10*u:0,W=cv.width,H=cv.height,x0=S+L,y0=S+T;
+  const o=document.createElement('canvas');o.width=Math.round(W+L+R+2*S);o.height=Math.round(H+T+B+2*S);const c=o.getContext('2d');
+  c.fillStyle='#ffffff';c.fillRect(0,0,o.width,o.height);
+  c.save();c.beginPath();c.rect(S,S,W+L+R,H+T+B);c.clip();
+  for(const sx of [-1,0,1])for(const sy of [-1,0,1]){if((sx&&!(sx<0?L:R))||(sy&&!(sy<0?T:B)))continue;
+    c.save();c.translate(x0+(sx>0?2*W:0),y0+(sy>0?2*H:0));c.scale(sx?-1:1,sy?-1:1);c.drawImage(cv,0,0);c.restore()}
+  c.restore();
+  if(S){const g=2*u,X2=x0+W,Y2=y0+H,E=o.width,F2=o.height;c.strokeStyle='#000000';c.lineWidth=Math.max(1,.1*u);c.beginPath();
+    for(const y of [y0,Y2]){c.moveTo(0,y);c.lineTo(S-g,y);c.moveTo(E-S+g,y);c.lineTo(E,y)}
+    for(const x of [x0,X2]){c.moveTo(x,0);c.lineTo(x,S-g);c.moveTo(x,F2-S+g);c.lineTo(x,F2)}c.stroke()}
+  return o}
+/* size of a finished page in mm, bleed and crop-mark border included */
+const pageMM=()=>{const f=DS.fmt,[w,h]=sizeOf(f),S=f.marks?20:0;return [w*10+f.bl+f.br+S,h*10+f.bt+f.bb+S]};
 const dlErr=x=>{const c=x&&x.code;if(c==='declined')return;toast(c==='host_unavailable'?'កម្មវិធីនេះមិនអាចរក្សាទុកឯកសារបានទេ សូមបើកក្នុងកម្មវិធីរុករក ឬកុំព្យូទ័រ':c==='rate_limited'?'សូមរង់ចាំបន្តិច រួចព្យាយាមម្ដងទៀត':x&&x.name==='SecurityError'?'រូបភាពមួយមិនអាចនាំចេញបានទេ សូមដាក់រូបភាពនោះម្ដងទៀត':'ទាញយកមិនបាន សូមព្យាយាមម្ដងទៀត')};
 $('#d-png').onclick=async()=>{if(!downloads)return;const b=$('#d-png');b.disabled=true;$('#d-st').textContent='កំពុងរៀបចំរូបភាព…';
-  try{const cv=await renderFull(cur(),expScale()),blob=await toBlobP(cv,'image/png');await downloads.save({filename:`khmer-calendar-${dYear}-page-${String(pi+1).padStart(2,'0')}.png`,data:blob})}catch(x){dlErr(x)}
+  try{const sc=expScale(),cv=withBleed(await renderFull(cur(),sc),sc),blob=await toBlobP(cv,'image/png');await downloads.save({filename:`khmer-calendar-${dYear}-page-${String(pi+1).padStart(2,'0')}.png`,data:blob})}catch(x){dlErr(x)}
   b.disabled=false;$('#d-st').textContent=''};
 let jsP=null;const loadPdf=()=>jsP||(jsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res(window.jspdf.jsPDF);s.onerror=()=>{jsP=null;rej(new Error('load'))};document.head.appendChild(s)}));
 $('#d-pdf').onclick=async()=>{if(!downloads)return;const b=$('#d-pdf'),st=$('#d-st');b.disabled=true;st.textContent='កំពុងរៀបចំ PDF…';
-  try{const J=await loadPdf(),[w,h]=sizeOf(DS.fmt),mw=w*10,mh=h*10,o=w>=h?'landscape':'portrait',doc=new J({orientation:o,unit:'mm',format:[mw,mh],compress:true}),sc=expScale();
-    for(let i=0;i<VP.length;i++){st.textContent=`កំពុងរៀបចំ PDF… ទំព័រ ${kmd(i+1)}/${kmd(VP.length)}`;if(i)doc.addPage([mw,mh],o);const cv=await renderFull(VP[i],sc);doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,mw,mh,undefined,'FAST');await new Promise(r=>setTimeout(r,0))}
+  try{const J=await loadPdf(),[mw,mh]=pageMM(),o=mw>=mh?'landscape':'portrait',doc=new J({orientation:o,unit:'mm',format:[mw,mh],compress:true}),sc=expScale();
+    for(let i=0;i<VP.length;i++){st.textContent=`កំពុងរៀបចំ PDF… ទំព័រ ${kmd(i+1)}/${kmd(VP.length)}`;if(i)doc.addPage([mw,mh],o);const cv=withBleed(await renderFull(VP[i],sc),sc);doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,mw,mh,undefined,'FAST');await new Promise(r=>setTimeout(r,0))}
     st.textContent='';await downloads.save({filename:`khmer-calendar-${dYear}.pdf`,data:doc.output('blob')})}catch(x){if(x&&x.message==='load')toast('ផ្ទុកកម្មវិធីបង្កើត PDF មិនបាន');else dlErr(x)}
   b.disabled=false;st.textContent=''};
 const localDl={save:({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return Promise.resolve({status:'saved'})}};
@@ -1876,8 +1928,8 @@ $('#d-dl').addEventListener('click',e=>{if(e.target.closest('.dli'))$('#d-dl').o
 document.addEventListener('click',e=>{const d=$('#d-dl');if(d.open&&!d.contains(e.target))d.open=false});
 
 /* ---------- export for Canva ---------- */
-async function renderLayer(p,k,scale){await fontsReady();const [x,y,w,h]=layerBox(p,k),cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,-x*scale,-y*scale);
-  CT=thOf(p);try{drawGridP(cvP(c,new Set([k])),p,false,false)}finally{CT=null}return cv}
+async function renderLayer(p,k,scale){await fontsReady();return inC(()=>{const [x,y,w,h]=layerBox(p,k),cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,-x*scale,-y*scale);
+  CT=thOf(p);try{drawGridP(cvP(c,new Set([k])),p,false,false)}finally{CT=null}return cv})}
 const toBlobP=(cv,type,qq)=>new Promise((r,j)=>{try{cv.toBlob(b=>b?r(b):j(new Error('blob')),type,qq)}catch(e){j(e)}});
 function notesText(p){const y=DS.year,m=p.m,first=D(y,m,1),last=D(y,m+1,1)-1,l1=lunar(first),l2=lunar(last),Y=yearInfo(first+14);
   CT=thOf(p);try{const T=TH();
@@ -1925,12 +1977,13 @@ async function buildPptx(step){const Pp=await loadPptx();await fontsReady();awai
     CT=thOf(p);try{const T=TH();
     if(paperPg(p)){s.background={color:HX(T.paper)};
       if(T.bgImg&&imgOf(T.bgImg).ready){const [cv,c]=cv2(PW,PH,1.4);paperBg(c);full(s,cv.toDataURL('image/jpeg',.88))}
-      drawPaperP(ppP(s),p,false,false)}
-    else if(p.type==='cover'){photoP(s,p);const hidB=(p.hide||[]).includes('banner'),g=!hidB&&coverGeo(p);
-      if(g||T.ovImg){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g)coverBack(c,g);full(s,cv.toDataURL('image/png'))}if(g)coverText(ppP(s),g)}
-    else{photoP(s,p);const g=p.badge!=='none'&&badgeGeo(p);
-      if(T.ovImg&&imgOf(T.ovImg).ready||g&&g.st!=='clean'){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g)badgeBack(c,g);full(s,cv.toDataURL('image/png'))}
-      if(g)badgeText(ppP(s),g)}
+      if(T.orn!=='none'){const [cv,c]=cv2(PW,PH,1);corners(c,T.orn);full(s,cv.toDataURL('image/png'))}
+      inCpp(()=>drawPaperP(ppP(s),p,false,false))}
+    else if(p.type==='cover'){photoP(s,p);const hidB=(p.hide||[]).includes('banner'),g=!hidB&&inC(()=>coverGeo(p));
+      if(g||T.ovImg){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g){if(g.st==='clean')coverBack(c,g);else inC(()=>coverBack(c,g),c)}full(s,cv.toDataURL('image/png'))}if(g)inCpp(()=>coverText(ppP(s),g))}
+    else{photoP(s,p);const g=p.badge!=='none'&&inC(()=>badgeGeo(p));
+      if(T.ovImg&&imgOf(T.ovImg).ready||g&&g.st!=='clean'){const [cv,c]=cv2(PW,PH,1.4);ovl(c);if(g)inC(()=>badgeBack(c,g),c);full(s,cv.toDataURL('image/png'))}
+      if(g)inCpp(()=>badgeText(ppP(s),g))}
     for(const e of p.els){
       if(e.t==='text'){const lines=e.text.split('\n'),w=Math.max(30,...lines.map(l=>measure(`${e.bold?700:400} ${e.size}px "${e.font}","Kantumruy Pro","Noto Sans SC",sans-serif`,l)));
         s.addText(e.text,{x:XI(e.x),y:XI(e.y),w:XI(w+e.size*.4),h:XI(lines.length*e.size*1.5),margin:0,valign:'top',align:e.align,wrap:false,fit:'none',fontFace:e.font,fontSize:PT(e.size),color:HX(e.color),bold:e.bold,...(e.shadow?{shadow:{type:'outer',color:'000000',opacity:.5,blur:Math.max(1,PT(e.size*.25)),offset:Math.max(1,PT(e.size*.05)),angle:90}}:{})})}
